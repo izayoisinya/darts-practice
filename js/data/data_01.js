@@ -342,9 +342,10 @@ function createZeroOneCardHtml(session, gameNumber) {
             <span class="session-kpi-label">PPD</span>
             <span class="session-kpi-value">${Number(session.ppd || 0).toFixed(2)}</span>
           </div>
-          <div class="session-kpi-item">
+          <div class="session-kpi-item" title="最初の点数の 80% を減らすまでの 1 ラウンドの平均点">
             <span class="session-kpi-label">80% Stats</span>
             <span class="session-kpi-value">${stats80 !== null ? stats80.toFixed(1) : "-"}</span>
+            <span class="session-kpi-note">80% までの 1R 平均</span>
           </div>
         </div>
 

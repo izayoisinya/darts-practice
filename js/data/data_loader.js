@@ -516,13 +516,16 @@ function changePage(direction) {
 function updatePaginationUI(totalPages) {
   totalPages = Math.max(1, totalPages || 0)
 
+  // 絞り込みの結果が 0 件のときは「0 / 0」にして、どちらにも進めないようにする
+  const empty = getHistoryItems().length === 0
+
   // ページ情報を更新
   document.getElementById('pageInfo').textContent =
-    `${currentPage} / ${totalPages}`
+    empty ? "0 / 0" : `${currentPage} / ${totalPages}`
   
   // ボタンの有効/無効を切り替え
-  document.getElementById('prevBtn').disabled = currentPage === 1
-  document.getElementById('nextBtn').disabled = currentPage === totalPages
+  document.getElementById('prevBtn').disabled = empty || currentPage === 1
+  document.getElementById('nextBtn').disabled = empty || currentPage === totalPages
 }
 
 // History のページ（10 ゲームずつ）

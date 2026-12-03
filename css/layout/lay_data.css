@@ -3706,3 +3706,10 @@ body.page-data.phone.landscape #leftPanel {
 .session-delete-btn:active {
   background: rgba(255, 107, 107, 0.2);
 }
+
+/* 履歴カードの数字の下の短い説明（01 の 80% Stats） */
+.session-kpi-note {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.2;
+}

@@ -907,7 +907,7 @@ function drawHeatmapTrend(groups, metric, key) {
     ctx.moveTo(pad.left, y(v))
     ctx.lineTo(width - pad.right, y(v))
     ctx.stroke()
-    ctx.fillText(v.toFixed(0), pad.left - 6, y(v))
+    ctx.fillText(v.toFixed(typeof getAxisTickDigits === "function" ? getAxisTickDigits((top - bottom) / 3) : 0), pad.left - 6, y(v))
   }
 
   // 横軸のラベル（多いときは間引く。最後は必ず出す）

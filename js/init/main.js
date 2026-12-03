@@ -324,6 +324,24 @@ function setupSideMenu(menu, edge, overlay) {
   edge.addEventListener("click", () => setSideMenuOpen(true))
   overlay.addEventListener("click", () => setSideMenuOpen(false))
 
+  // キーボード：右端のつまみ（Enter / Space）で開く。Tab でメニューのボタンに入ったら開き、Esc で閉じる
+  edge.setAttribute("role", "button")
+  edge.setAttribute("tabindex", "0")
+  edge.setAttribute("aria-label", "メニューを開く")
+  edge.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return
+    event.preventDefault()
+    setSideMenuOpen(true)
+    const first = menu.querySelector("button")
+    if (first) first.focus()
+  })
+  menu.addEventListener("focusin", () => {
+    if (!menu.classList.contains("open")) setSideMenuOpen(true)
+  })
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && menu.classList.contains("open")) setSideMenuOpen(false)
+  })
+
   let drag = null
 
   document.addEventListener("touchstart", event => {

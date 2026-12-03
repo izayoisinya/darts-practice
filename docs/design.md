@@ -86,7 +86,7 @@ GitHub 上のリポジトリ（`izayoisinya/darts-practice`）を iPad 及びタ
 | `settings.html` | 設定画面 |
 | `news.html` | お知らせ画面 |
 
-メイン画面以外では、画面右端の細い帯（幅 10px）をタップするか、画面の右端から 48px 以内（Android は OS の「戻る」ジェスチャーが端を使うため 96px 以内）で触れて左へスワイプするとサイドメニューが右から横にすべって出てきて、各画面へ遷移できる。メニューを右へスワイプするか、外側をタップすると閉じる。スワイプ中はメニューが指に合わせて動き、離したときに半分以上（または素早く）動かしていれば開閉する（`main.js` の `setupSideMenu()` / `setSideMenuOpen()`、`lay_menu.css`）。メニューの中身は、ステータスバー・ホームバー・横向きの丸い角に重ならないよう安全領域の分だけ内側に寄せる。中身は全画面共通で、`core.js` の `renderSideMenu()` が `SIDE_MENU_GROUPS` から作る（各 HTML には空の `<div id="sideMenu">` だけを置く。`initApp()` の最初に呼ぶ）。ボタンは Main Menu の下にグループ（`.menu-group`）で分ける：Game（CountUp・01・Cricket）、Utility（Data・Settings・Info）、カウントアップ画面だけ This Game（Reset Game。赤系の色）。今いる画面のボタンは色を変え（`.current`）、押すと画面を開き直さずメニューを閉じる。スワイプは document 全体で受けるので、ボードなどの上から始めても開ける。（`isSideMenuSwipeStart()` / `getSideMenuSwipeZone()`）。
+メイン画面以外では、画面右端の細い帯（幅 10px）をタップするか、画面の右端から 48px 以内（Android は OS の「戻る」ジェスチャーが端を使うため 96px 以内）で触れて左へスワイプするとサイドメニューが右から横にすべって出てきて、各画面へ遷移できる。メニューを右へスワイプするか、外側をタップすると閉じる。スワイプ中はメニューが指に合わせて動き、離したときに半分以上（または素早く）動かしていれば開閉する（`main.js` の `setupSideMenu()` / `setSideMenuOpen()`、`lay_menu.css`）。メニューの中身は、ステータスバー・ホームバー・横向きの丸い角に重ならないよう安全領域の分だけ内側に寄せる。中身は全画面共通で、`core.js` の `renderSideMenu()` が `SIDE_MENU_GROUPS` から作る（各 HTML には空の `<div id="sideMenu">` だけを置く。`initApp()` の最初に呼ぶ）。ボタンは Main Menu の下にグループ（`.menu-group`）で分ける：Game（CountUp・01・Cricket）、Utility（Data・Settings・Info）、カウントアップ画面だけ This Game（Reset Game。赤系の色）。今いる画面のボタンは色を変え（`.current`）、押すと画面を開き直さずメニューを閉じる。スワイプは document 全体で受けるので、ボードなどの上から始めても開ける。（`isSideMenuSwipeStart()` / `getSideMenuSwipeZone()`）。パソコン（`body.desktop`）では細い帯に気づきにくいので、右端の真ん中に「MENU」のつまみ（`.menu-edge::after`）を出し、クリックで開く。キーボードでは、つまみ（Tab で選べる）の Enter / Space で開き、Tab でメニューのボタンに入ると開き、Esc で閉じる。
 
 **左上の戻るボタン**：設定・お知らせ・データ画面のヘッダーの左上に「‹ Menu」を置き、メインメニューに戻れるようにした（ホーム画面アプリにはブラウザの戻るがなく、サイドメニューのスワイプは気付きにくいため）。見た目は `base.css` の `.header-back`。データ画面ではトップのとき「‹ Menu」、History / Stats を開いているときは同じボタンが「‹ Top」（データのトップへ）になる（`data_hub.js` の `setDataHubOpen()`）。ゲーム画面はヘッダーに点数などが詰まっていて、押し間違えてゲームを離れないよう置かない（サイドメニューから戻る）。
 
@@ -1122,3 +1122,4 @@ graph LR
 | 2026.11.27 | 設定に Board Color（Live / Phoenix）を追加。Phoenix はボード入力のボードを黒・クリームのシングルと赤・緑のダブル・トリプル（アウターブル赤・インナーブル黒）にする（`applyBoardColor()`） |
 | 2026.12.3 | Board Color の Live を DARTSLIVE のボードの色に合わせた（シングルは黒と白、ダブル・トリプルは赤と青。数字は白） |
 | 2026.12.3 | Board Size が Steel のときは、ボードの色をスティール用（Phoenix の色で、インナーブル赤・アウターブル緑）にする。そのあいだ設定の Board Color は選べない |
+| 2026.12.4 | 実ブラウザのレビューの指摘を修正：パソコンでサイドメニューを開く「MENU」のつまみとキーボード操作、01 の BUST 表示を次の 1 投で消す、01 のバストしたラウンドをアワードに数えない（`getAwardRounds()`）、Period・ヒートマップの推移の縦軸の目盛りが同じ数字にならないように（`getAxisTickDigits()`）、History の絞り込みが 0 件のときのページ送りを「0 / 0」に、お知らせの予定を更新、01 の履歴カードの 80% Stats に説明、設定の Rounds が変えられない理由を表示 |

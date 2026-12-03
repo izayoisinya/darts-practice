@@ -202,36 +202,38 @@ body .number-table.board-mode {
 
 /* 線は拡大しても太くならないよう、画面上の太さで指定する */
 .board-svg .seg {
-  stroke: rgba(255, 255, 255, .14);
+  stroke: rgba(150, 150, 150, .45);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
-.seg-single.seg-a { fill: #1c212b; }
-.seg-single.seg-b { fill: #2d3440; }
+/* Live の色（設定画面の Board Color の初期値。DARTSLIVE のボードに合わせる）
+   シングルは黒と白、ダブル・トリプルは赤と青、アウターブルは赤、インナーブルは黒 */
+.seg-single.seg-a { fill: #1a1a1a; }
+.seg-single.seg-b { fill: #ececec; }
 
 .seg-triple.seg-a,
-.seg-double.seg-a { fill: #b8404c; }
+.seg-double.seg-a { fill: #e0262b; }
 
 .seg-triple.seg-b,
-.seg-double.seg-b { fill: #2f6fb3; }
+.seg-double.seg-b { fill: #1f5fd6; }
 
-.board-svg .seg-outer-bull { fill: #b8404c; }
-.board-svg .seg-inner-bull { fill: #12161d; stroke: var(--accent); stroke-width: 2.5px; }
+.board-svg .seg-outer-bull { fill: #e0262b; }
+.board-svg .seg-inner-bull { fill: #1a1a1a; stroke: var(--accent); stroke-width: 2.5px; }
 
 /* 押したところが分かるよう、触れている間だけ明るくする。
    filter: brightness() は iPad の Safari で、離したあとに区画の端（ブルの左端など）が線になって残るので使わず、色を直接変える */
-.board-svg .seg-single.seg-a:active { fill: #262d3a; }
-.board-svg .seg-single.seg-b:active { fill: #3d4657; }
+.board-svg .seg-single.seg-a:active { fill: #303030; }
+.board-svg .seg-single.seg-b:active { fill: #ffffff; }
 
 .board-svg .seg-triple.seg-a:active,
 .board-svg .seg-double.seg-a:active,
-.board-svg .seg-outer-bull:active { fill: #d85866; }
+.board-svg .seg-outer-bull:active { fill: #f5484c; }
 
 .board-svg .seg-triple.seg-b:active,
-.board-svg .seg-double.seg-b:active { fill: #4389d6; }
+.board-svg .seg-double.seg-b:active { fill: #4a82ee; }
 
-.board-svg .seg-inner-bull:active { fill: #1f2733; }
+.board-svg .seg-inner-bull:active { fill: #303030; }
 
 /* Phoenix の色（設定画面の Board Color。main.js の applyBoardColor() が body に board-color-phoenix を付ける）
    シングルは黒とクリーム、ダブル・トリプルは赤と緑、アウターブルは赤、インナーブルは黒 */
@@ -247,10 +249,6 @@ body.board-color-phoenix .seg-double.seg-b { fill: #1d8a4e; }
 
 body.board-color-phoenix .board-svg .seg-inner-bull { fill: #161616; }
 
-body.board-color-phoenix .board-svg .seg {
-  stroke: rgba(150, 150, 150, .45);
-}
-
 body.board-color-phoenix .board-svg .seg-single.seg-a:active { fill: #2c2c2c; }
 body.board-color-phoenix .board-svg .seg-single.seg-b:active { fill: #fff6dd; }
 
@@ -263,12 +261,8 @@ body.board-color-phoenix .board-svg .seg-double.seg-b:active { fill: #2fae68; }
 
 body.board-color-phoenix .board-svg .seg-inner-bull:active { fill: #2c2c2c; }
 
-body.board-color-phoenix .board-number {
-  fill: #f2f2f2;
-}
-
 .board-number {
-  fill: var(--text-muted);
+  fill: #f2f2f2;
 
   font-size: .1px;
   font-weight: 600;

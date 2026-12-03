@@ -413,7 +413,7 @@ ES Modules は使わず、各 HTML が `<script defer>` で順に読み込む。
 | `inputMode` | 入力形式（`"board"`〔初期値〕 / `"buttons"`） |
 | `boardZoomReset` | ボードの拡大を戻すタイミング（`"manual"` / `"round"`） |
 | `boardSize` | ボードの大きさ（`"soft"` 15.5 インチ〔初期値〕 / `"steel"` 13.2 インチ）。RANGE を mm で出すときに使う |
-| `boardColor` | ボード入力のボードの色（`"live"` 今までの暗い色〔初期値〕 / `"phoenix"` シングルは黒とクリーム、ダブル・トリプルは赤と緑、アウターブルは赤、インナーブルは黒）。`main.js` の `applyBoardColor()` が `body` に `board-color-phoenix` を付け、`lay_input.css` で色を変える。設定画面のプレビューの図も同じ色にする。データ画面のヒートマップの図の色は変えない |
+| `boardColor` | ボード入力のボードの色（`"live"` DARTSLIVE のボードの色〔初期値。シングルは黒と白、ダブル・トリプルは赤と青、アウターブルは赤、インナーブルは黒〕 / `"phoenix"` シングルは黒とクリーム、ダブル・トリプルは赤と緑、アウターブルは赤、インナーブルは黒）。`main.js` の `applyBoardColor()` が `body` に `board-color-phoenix` を付け、`lay_input.css` で色を変える。設定画面のプレビューの図も同じ色にする。データ画面のヒートマップの図の色は変えない |
 | `undoSwipeDirection` | 3 本指スワイプで戻る向き（`"left"` / `"right"`） |
 | `lockedRound` | Undo で戻れない確定済みラウンド |
 | `game` | ゲーム状態 `{ rounds, currentRound, currentDart }` |
@@ -1120,3 +1120,4 @@ graph LR
 | 2026.11.6 | セッティングを追加（`gear.js`）：チップ・バレル・シャフト・フライトのパーツを登録し、データのトップで選んだ日のセッティングとして記録（前に使ったセッティングはワンタップ、新しいパーツはその場で登録）。今日はまだ投げていなくてもカレンダーで選べる。バックアップに含める（`BACKUP_VERSION` 3） |
 | 2026.11.20 | 履歴カード（History・データのトップ）を開いたとき、いちばん下に Delete ボタンを追加（友達に試してもらったゲームなどを消せる。`confirmDeleteHistorySession()`） |
 | 2026.11.27 | 設定に Board Color（Live / Phoenix）を追加。Phoenix はボード入力のボードを黒・クリームのシングルと赤・緑のダブル・トリプル（アウターブル赤・インナーブル黒）にする（`applyBoardColor()`） |
+| 2026.12.3 | Board Color の Live を DARTSLIVE のボードの色に合わせた（シングルは黒と白、ダブル・トリプルは赤と青。数字は白） |

@@ -434,6 +434,11 @@ const INFO_CONTENT = {
       date: "2026/11/27",
       badge: "機能追加",
       text: "設定に Board Color を追加しました。Live（今までの色）と Phoenix（黒・クリームのシングルに赤・緑のダブル・トリプル）から、ボード入力のボードの色を選べます。"
+    },
+    {
+      date: "2026/12/03",
+      badge: "UI",
+      text: "ボード入力のボードの色 Live を、DARTSLIVE のボードの色（シングルは黒と白、ダブル・トリプルは赤と青）に合わせました。"
     }
   ],
   notice: [

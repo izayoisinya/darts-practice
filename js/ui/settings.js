@@ -370,7 +370,7 @@ function renderPreviewInput(settings, landscape) {
   // ボードの色（設定の Board Color。lay_input.css のボードの色に合わせる）
   const colors = settings.boardColor === "phoenix"
     ? { ring: "#cf2a2f", ring2: "#1d8a4e", single: "#7d776b", outerBull: "#cf2a2f", innerBull: "#161616" }
-    : { ring: "#b8404c", ring2: "#2f6fb3", single: "#2b313d", outerBull: "#b8404c", innerBull: "#12161d" }
+    : { ring: "#e0262b", ring2: "#1f5fd6", single: "#838383", outerBull: "#e0262b", innerBull: "#1a1a1a" }
 
   let main
   if (board) {

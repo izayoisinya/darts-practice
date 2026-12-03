@@ -646,11 +646,13 @@
           <div class="setting-group">
             <label for="roundSetting">Rounds</label>
 
-            <select id="roundSetting" disabled>
+            <select id="roundSetting" disabled aria-describedby="roundSettingHelp">
               <option value="8">8</option>
-              <option value="10">10</option>
-              <option value="15">15</option>
             </select>
+
+            <p id="roundSettingHelp" class="setting-help">
+              Count-Up は 8 ラウンドで決まっているので変えられません。01・クリケットのラウンド数（R5〜R20）は、ゲーム画面の上のゲームの設定（501・R15 などの表示）を押して選べます。
+            </p>
           </div>
         </section>
       </div>

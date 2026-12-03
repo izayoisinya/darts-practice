@@ -91,6 +91,34 @@
   
 }
 
+/* パソコン（マウス）では右端の細い帯に気づきにくいので、真ん中に「Menu」のつまみを出す（押すとメニューが開く） */
+body.desktop .menu-edge::after {
+  content: "MENU";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+
+  padding: 14px 6px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.45);
+  border-right: none;
+  border-radius: 10px 0 0 10px;
+  background: rgba(17, 21, 28, 0.92);
+
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  writing-mode: vertical-rl;
+
+  cursor: pointer;
+}
+
+body.desktop .menu-edge:focus-visible::after,
+body.desktop .menu-edge:hover::after {
+  background: rgb(var(--accent-rgb) / 0.18);
+}
+
 body.menu-open .menu-edge {
   display: none;
   pointer-events: none;

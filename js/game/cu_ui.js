@@ -23,6 +23,8 @@ function updateUI() {
 // ヘッダーの設定の表示、今の設定での上がり率・上がるまでのダーツ数、ゲームが終わったときの結果、設定の画面
 let zeroOneWasComplete = false
 let zeroOneBustCount = 0
+// 前に見たときの投数（BUST などの表示を、次の 1 投で消すため）
+let zeroOneDartCount = 0
 let zeroOneSetupDraft = null
 
 function renderZeroOneRecord() {
@@ -61,10 +63,14 @@ function showZeroOneResultIfDone() {
     showUndoToast(state.finished ? `OUT · ${state.finishDarts} DARTS` : "NO OUT", state.finished ? "out" : "bust")
   } else if (bustCount > zeroOneBustCount) {
     showUndoToast("BUST", "bust")
+  } else if (state.darts !== zeroOneDartCount) {
+    // 次の 1 投を入れた（または戻した）ら、まだ出ている BUST などはすぐ消す（次のラウンドに残さない）
+    hideUndoToast()
   }
 
   zeroOneWasComplete = complete
   zeroOneBustCount = bustCount
+  zeroOneDartCount = state.darts
 }
 
 function countZeroOneBusts(state = computeZeroOne()) {
@@ -87,6 +93,7 @@ function setupZeroOneScreen() {
   }
   zeroOneWasComplete = isGameComplete()
   zeroOneBustCount = countZeroOneBusts()
+  zeroOneDartCount = GAME_TYPE === "01" ? computeZeroOne().darts : 0
 
   const info = document.getElementById("zeroOneInfo")
   if (info) info.addEventListener("click", () => openZeroOneSetup())
@@ -177,6 +184,7 @@ function applyZeroOneSetup() {
   initGame(false)
   zeroOneWasComplete = false
   zeroOneBustCount = 0
+  zeroOneDartCount = 0
   cricketWasComplete = false
   updateUI()
 }
@@ -1114,6 +1122,11 @@ function setupThreeFingerUndo(target) {
   // Android では、3 本指の操作の途中で OS やブラウザがタッチを打ち切る（touchcancel）ことがあるので、
   // そこまでの動きで判定する
   target.addEventListener("touchcancel", finish, { capture: true })
+}
+
+function hideUndoToast() {
+  const toast = document.querySelector(".undo-toast")
+  if (toast) toast.classList.remove("show")
 }
 
 // 戻ったことが分かるよう、画面の中央に「戻る」を少しのあいだ出す

@@ -64,6 +64,13 @@ function countRoundAwards(rounds) {
 }
 
 
+// アワードを数えるラウンド（01 はバストしたラウンドを除く）
+function getAwardRounds() {
+  if (GAME_TYPE !== "01" || typeof getRoundScoreList !== "function") return game.rounds
+  const list = getRoundScoreList()
+  return game.rounds.filter((round, i) => !(list[i] && list[i].bust))
+}
+
 // ===============================
 // ===== Stats計算（拡張版） =====
 // ===============================
@@ -168,8 +175,8 @@ function calculateStats() {
 
     maxRound,
 
-    // ★ Awards（1ラウンド1つ、上位のみ）
-    ...countRoundAwards(game.rounds)
+    // ★ Awards（1ラウンド1つ、上位のみ）。01 はバストしたラウンドを数えない（点を減らせていないので）
+    ...countRoundAwards(getAwardRounds())
   };
 }
 

@@ -152,6 +152,13 @@ function renderStatsPeriod() {
   requestAnimationFrame(() => drawStatsPeriodChart(trend, metric, mode))
 }
 
+// 縦軸の目盛りの小数の桁（目盛りの間隔が小さいときは小数まで出して、同じ数字が並ばないようにする）
+function getAxisTickDigits(step) {
+  if (step >= 1) return 0
+  if (step >= 0.1) return 1
+  return 2
+}
+
 function drawStatsPeriodChart(trend, metric, mode) {
 
   const canvas = document.getElementById("periodTrendChart")
@@ -179,9 +186,11 @@ function drawStatsPeriodChart(trend, metric, mode) {
   // 縦軸は 0 からではなく、値の範囲に少し余白を付ける（差が見えるように）
   const maxV = Math.max(...values)
   const minV = Math.min(...values)
-  const span = Math.max(maxV - minV, maxV * 0.1, 0.5)
+  // 値が 1 つだけ・全部同じでも幅を持たせる（0 のときも 1 は取る）
+  const span = Math.max(maxV - minV, maxV * 0.1, 1)
   const top = maxV + span * 0.25
   const bottom = Math.max(0, minV - span * 0.6)
+  const tickDigits = getAxisTickDigits((top - bottom) / 3)
   const y = v => pad.top + graphH - (v - bottom) / (top - bottom) * graphH
 
   // 横線と目盛り
@@ -196,7 +205,7 @@ function drawStatsPeriodChart(trend, metric, mode) {
     ctx.moveTo(pad.left, yy)
     ctx.lineTo(width - pad.right, yy)
     ctx.stroke()
-    ctx.fillText(v.toFixed(metric.digits === 2 ? 1 : 0), pad.left - 6, yy)
+    ctx.fillText(v.toFixed(tickDigits), pad.left - 6, yy)
   }
 
   const slot = graphW / trend.length

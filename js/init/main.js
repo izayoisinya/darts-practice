@@ -107,10 +107,14 @@ function applyGamePanelVisibility() {
   document.body.classList.toggle("hide-undo-button", getSavedSettings().boardUndoButton !== true)
 }
 
-// ボード入力のボードの色（設定画面の Board Color。live：今までの色〔初期値〕/ phoenix：黒・クリームと赤・緑）
-// body に board-color-phoenix を付け、lay_input.css で色を切り替える
+// ボード入力のボードの色（設定画面の Board Color。live：DARTSLIVE の色〔初期値〕/ phoenix：黒・クリームと赤・緑）。
+// Board Size が Steel のときは Board Color に関係なくスティール用の色（Phoenix の色で、インナーブルが赤・アウターブルが緑）。
+// body に board-color-phoenix（スティールのときは board-color-steel も）を付け、lay_input.css で色を切り替える
 function applyBoardColor() {
-  document.body.classList.toggle("board-color-phoenix", getSavedSettings().boardColor === "phoenix")
+  const settings = getSavedSettings()
+  const steel = settings.boardSize === "steel"
+  document.body.classList.toggle("board-color-phoenix", steel || settings.boardColor === "phoenix")
+  document.body.classList.toggle("board-color-steel", steel)
 }
 
 function applyOrientationPreference(mode) {

@@ -72,6 +72,7 @@ function loadSettings() {
   if (boardColorSelect) {
     boardColorSelect.value = settings.boardColor === "phoenix" ? "phoenix" : "live"
   }
+  updateBoardColorAvailability()
   const boardZoomSelect = document.getElementById("boardZoomResetSetting")
   if (boardZoomSelect) {
     boardZoomSelect.value = settings.boardZoomReset === "round" ? "round" : "manual"
@@ -94,6 +95,15 @@ function loadSettings() {
   )
 }
 
+// Board Size が Steel のときはスティール用の色に決まるので、Board Color は選べないようにして案内を出す
+function updateBoardColorAvailability() {
+  const steel = document.getElementById("boardSizeSetting")?.value === "steel"
+  const select = document.getElementById("boardColorSetting")
+  const note = document.getElementById("boardColorSteelNote")
+  if (select) select.disabled = steel
+  if (note) note.hidden = !steel
+}
+
 function saveSettings() {
   const prevSettings = readSettings()
 
@@ -111,6 +121,7 @@ function saveSettings() {
   }
 
   writeSettings(settings)
+  updateBoardColorAvailability()
 
   // 画面の向きの設定を変えたときだけ向きを適用し、その結果を表示する
   // （ほかの項目を変えたときに「回転ロックが適用されませんでした」などが出ないように）
@@ -356,6 +367,7 @@ function getPreviewSettingsFromForm() {
   return {
     inputMode: document.getElementById("inputModeSetting")?.value || "board",
     boardColor: document.getElementById("boardColorSetting")?.value || "live",
+    boardSize: document.getElementById("boardSizeSetting")?.value || "soft",
     boardUndoButton: !!document.getElementById("boardUndoButtonSetting")?.checked,
     gamePanels: readTogglesFromForm(GAME_PANEL_TOGGLES)
   }
@@ -367,10 +379,12 @@ function renderPreviewInput(settings, landscape) {
   const showUndo = !board || settings.boardUndoButton
   const inputOnly = !settings.gamePanels.round && !settings.gamePanels.stats
 
-  // ボードの色（設定の Board Color。lay_input.css のボードの色に合わせる）
-  const colors = settings.boardColor === "phoenix"
-    ? { ring: "#cf2a2f", ring2: "#1d8a4e", single: "#7d776b", outerBull: "#cf2a2f", innerBull: "#161616" }
-    : { ring: "#e0262b", ring2: "#1f5fd6", single: "#838383", outerBull: "#e0262b", innerBull: "#1a1a1a" }
+  // ボードの色（設定の Board Color。Board Size が Steel のときはスティール用の色。lay_input.css のボードの色に合わせる）
+  const colors = settings.boardSize === "steel"
+    ? { ring: "#cf2a2f", ring2: "#1d8a4e", single: "#7d776b", outerBull: "#1d8a4e", innerBull: "#cf2a2f" }
+    : settings.boardColor === "phoenix"
+      ? { ring: "#cf2a2f", ring2: "#1d8a4e", single: "#7d776b", outerBull: "#cf2a2f", innerBull: "#161616" }
+      : { ring: "#e0262b", ring2: "#1f5fd6", single: "#838383", outerBull: "#e0262b", innerBull: "#1a1a1a" }
 
   let main
   if (board) {
@@ -482,6 +496,7 @@ function setupLayoutPreview() {
   const watch = [
     ["inputModeSetting", "game"],
     ["boardColorSetting", "game"],
+    ["boardSizeSetting", "game"],
     ["boardUndoButtonSetting", "game"]
   ]
     .concat(Object.values(GAME_PANEL_TOGGLES).map(id => [id, "game"]))

@@ -261,6 +261,13 @@ body.board-color-phoenix .board-svg .seg-double.seg-b:active { fill: #2fae68; }
 
 body.board-color-phoenix .board-svg .seg-inner-bull:active { fill: #2c2c2c; }
 
+/* スティール用の色（設定画面の Board Size が Steel のとき。board-color-phoenix と一緒に付く）
+   Phoenix の色で、ブルだけインナーが赤・アウターが緑 */
+body.board-color-steel .board-svg .seg-outer-bull { fill: #1d8a4e; }
+body.board-color-steel .board-svg .seg-inner-bull { fill: #cf2a2f; }
+body.board-color-steel .board-svg .seg-outer-bull:active { fill: #2fae68; }
+body.board-color-steel .board-svg .seg-inner-bull:active { fill: #ec4a4f; }
+
 .board-number {
   fill: #f2f2f2;
 

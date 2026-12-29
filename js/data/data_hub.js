@@ -258,6 +258,12 @@ function renderDataHubDayPractice() {
   if (free.total) {
     rows.push(`<span class="data-hub-practice-row"><b>Free</b>${free.total} 投 · ブル ${free.bulls} · インブル ${free.inner}</span>`)
   }
+  const targetThrows = throws.filter(t => t.m === "target")
+  if (targetThrows.length) {
+    const target = summarizeTargetThrows(targetThrows)
+    const labels = summarizeTargetsByKey(targetThrows).map(row => row.label).slice(0, 7).join("・")
+    rows.push(`<span class="data-hub-practice-row"><b>Target</b>${target.total} 投 · ヒット率 ${target.hitRate.toFixed(1)}% · ${labels}</span>`)
+  }
   return `
     <div class="data-hub-day-note data-hub-day-practice">
       <div class="data-hub-day-note-body">

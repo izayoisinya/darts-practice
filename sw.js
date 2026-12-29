@@ -1,5 +1,5 @@
-const APP_CACHE = "darts-app-v116"
-const RUNTIME_CACHE = "darts-runtime-v116"
+const APP_CACHE = "darts-app-v117"
+const RUNTIME_CACHE = "darts-runtime-v117"
 
 const PRECACHE_URLS = [
   "./",
@@ -8,6 +8,7 @@ const PRECACHE_URLS = [
   "./data.html",
   "./settings.html",
   "./news.html",
+  "./practice.html",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
@@ -22,6 +23,7 @@ const PRECACHE_URLS = [
   "./css/layout/lay_input.css",
   "./css/layout/lay_menu.css",
   "./css/layout/lay_cricket.css",
+  "./css/layout/lay_practice.css",
   "./css/layout/lay_round.css",
   "./css/layout/lay_stats.css",
   "./css/responsive/desktop.css",
@@ -42,6 +44,9 @@ const PRECACHE_URLS = [
   "./js/data/data_cricket.js",
   "./js/data/data_period.js",
   "./js/data/data_hub.js",
+  "./js/data/data_practice.js",
+  "./js/practice/practice_stats.js",
+  "./js/practice/practice.js",
   "./js/game/board_input.js",
   "./js/game/cu_ui.js",
   "./js/game/game_core.js",

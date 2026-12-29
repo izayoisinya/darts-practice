@@ -1,0 +1,212 @@
+// ===============================
+// ===== Stats の Practice =========
+// ===============================
+// 練習モード（practice.html）の記録を、データ画面の Stats の Practice に出す（#zeroOneStatsPanel を使う）。
+//   ブル練：全部の投げのブル率・イン率・ブル内イン率・最高連続ブル、日ごとの推移（直近 DATA_PRACTICE_DAYS 日）、最近の日の一覧
+//   フリースロー：投数・ブル数、刺さった位置のヒートマップ（heatmap.js の paintHeatmap()）
+// フリースローは狙いが分からないので、ブル練の数字には混ぜない
+const DATA_PRACTICE_DAYS = 30
+const DATA_PRACTICE_RECENT_DAYS = 10
+
+// ブル練をした日ごとの成績（古い順）
+function getBullPracticeDays(days = readPracticeDays()) {
+  return Object.keys(days).sort()
+    .map(day => ({ day, ...summarizeBullThrows((days[day] || []).filter(t => t.m === "bull")) }))
+    .filter(item => item.total > 0)
+}
+
+function renderPracticeData() {
+
+  const panel = document.getElementById("zeroOneStatsPanel")
+  if (!panel || typeof readPracticeDays !== "function") return
+
+  const days = readPracticeDays()
+  const bullThrows = getPracticeThrows("bull", days)
+  const freeThrows = getPracticeThrows("free", days)
+
+  if (!bullThrows.length && !freeThrows.length) {
+    panel.innerHTML = `
+      <section class="data-summary-section">
+        <h3 class="data-section-title">Practice</h3>
+        <p>練習モードの記録はまだありません。メインメニューの Practice から、フリースローかブル練を始めると、1 投ごとに記録されます。</p>
+        <button type="button" class="z1-play" onclick="location.href = 'practice.html?mode=bull'">ブル練を始める</button>
+      </section>
+    `
+    return
+  }
+
+  const bull = summarizeBullThrows(bullThrows)
+  const free = summarizeFreeThrows(freeThrows)
+  const bullDays = getBullPracticeDays(days)
+  const freeDays = Object.keys(days).filter(day => (days[day] || []).some(t => t.m === "free")).length
+  const card = (title, value) => `
+    <div class="data-card">
+      <span class="data-title">${title}</span>
+      <span class="data-value">${value}</span>
+    </div>
+  `
+
+  panel.innerHTML = `
+    <section class="data-summary-section">
+      <h3 class="data-section-title">Bull Practice</h3>
+      <div class="z1-stat-cards">
+        ${card("Throws", bull.total.toLocaleString())}
+        ${card("Days", bullDays.length)}
+        ${card("Bull Rate", bull.total ? `${bull.bullRate.toFixed(1)}%` : "-")}
+        ${card("In-Bull Rate", bull.total ? `${bull.innerRate.toFixed(1)}%` : "-")}
+        ${card("In / Bull", bull.bulls ? `${bull.innerOfBull.toFixed(1)}%` : "-")}
+        ${card("Best Streak", bull.bestStreak)}
+      </div>
+      <p class="z1-note">ブル率・インブル率は全部の投げに対して、In / Bull はブルに入った中のインブルの割合です。</p>
+    </section>
+    <section class="data-summary-section">
+      <h3 class="data-section-title">Free Throw</h3>
+      <div class="z1-stat-cards">
+        ${card("Throws", free.total.toLocaleString())}
+        ${card("Days", freeDays)}
+        ${card("Bull", free.bulls)}
+        ${card("In-Bull", free.inner)}
+      </div>
+      <p class="z1-note">狙いを決めずに投げた記録なので、ブル練の数字には混ぜていません。</p>
+    </section>
+    ${bullDays.length ? `
+      <section class="data-summary-section stats-wide">
+        <h3 class="data-section-title">Bull Trend（直近 ${Math.min(bullDays.length, DATA_PRACTICE_DAYS)} 日）</h3>
+        <canvas id="practiceBullChart" class="z1-chart"></canvas>
+        <div class="z1-legend">
+          <span><i class="z1-dot out"></i>ブル率</span>
+          <span><i class="z1-dot practice-inner"></i>In / Bull</span>
+        </div>
+      </section>
+      <section class="data-summary-section">
+        <h3 class="data-section-title">Recent Days</h3>
+        <div class="practice-day-table">
+          <div class="practice-day-row head"><span>Day</span><span>Throws</span><span>Bull</span><span>In / Bull</span></div>
+          ${bullDays.slice(-DATA_PRACTICE_RECENT_DAYS).reverse().map(item => `
+            <div class="practice-day-row">
+              <span>${item.day.slice(5).replace("-", "/")}</span>
+              <span>${item.total}</span>
+              <span>${item.bullRate.toFixed(1)}%</span>
+              <span>${item.bulls ? `${item.innerOfBull.toFixed(1)}%` : "-"}</span>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+    ` : ""}
+    ${free.withPos ? renderPracticeHeatmapSection(freeThrows) : ""}
+  `
+
+  requestAnimationFrame(() => drawPracticeCharts())
+}
+
+// フリースローの刺さった位置（ヒートマップと、よく刺さった場所の上位 8 か所）
+function renderPracticeHeatmapSection(throws) {
+  const counts = {}
+  throws.forEach(t => { counts[t.h] = (counts[t.h] || 0) + 1 })
+  const hits = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 8)
+  const max = counts[hits[0]] || 1
+  return `
+    <section class="data-summary-section stats-wide">
+      <h3 class="data-section-title">Free Throw Heatmap</h3>
+      <div class="heatmap-body">
+        <div class="heatmap-board">
+          <canvas id="practiceHeatmapCanvas" class="heatmap-canvas"></canvas>
+        </div>
+        <div class="heatmap-side">
+          <div class="heatmap-hits">
+            <div class="heatmap-hits-title">よく刺さった場所（全 ${throws.length} 投）</div>
+            ${hits.map(hit => `
+              <div class="heatmap-hit">
+                <span class="heatmap-hit-name">${formatHeatmapHit(hit)}</span>
+                <span class="heatmap-hit-bar"><span style="width:${(counts[hit] / max * 100).toFixed(1)}%"></span></span>
+                <span class="heatmap-hit-rate">${(counts[hit] / throws.length * 100).toFixed(1)}%</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+    </section>
+  `
+}
+
+function drawPracticeCharts() {
+  drawPracticeBullChart()
+
+  const canvas = document.getElementById("practiceHeatmapCanvas")
+  if (canvas && typeof paintHeatmap === "function") {
+    const state = setupHiDPICanvas(canvas, 320)
+    if (state) {
+      const points = getPracticeThrows("free").filter(t => typeof t.x === "number").map(t => ({ x: t.x, y: t.y }))
+      paintHeatmap(state.ctx, state.width, state.height, points)
+    }
+  }
+}
+
+// ブル練の日ごとのブル率（緑）と In / Bull（金）。縦軸は 0〜100%
+function drawPracticeBullChart() {
+
+  const canvas = document.getElementById("practiceBullChart")
+  if (!canvas || typeof setupHiDPICanvas !== "function" || !canvas.offsetWidth) return
+  const state = setupHiDPICanvas(canvas, 200)
+  if (!state) return
+
+  const { ctx, width, height } = state
+  const items = getBullPracticeDays().slice(-DATA_PRACTICE_DAYS)
+  const pad = { left: 38, right: 12, top: 14, bottom: 22 }
+  const graphW = width - pad.left - pad.right
+  const graphH = height - pad.top - pad.bottom
+  const x = i => pad.left + graphW * (i + 0.5) / items.length
+  const y = v => pad.top + graphH - v / 100 * graphH
+
+  ctx.clearRect(0, 0, width, height)
+  ctx.font = "600 10px 'Segoe UI', 'Noto Sans JP', sans-serif"
+
+  ctx.textAlign = "right"
+  ctx.textBaseline = "middle"
+  for (let v = 0; v <= 100; v += 25) {
+    ctx.strokeStyle = "rgba(255,255,255,0.06)"
+    ctx.beginPath()
+    ctx.moveTo(pad.left, y(v))
+    ctx.lineTo(width - pad.right, y(v))
+    ctx.stroke()
+    ctx.fillStyle = "rgba(154,164,178,0.8)"
+    ctx.fillText(`${v}%`, pad.left - 6, y(v))
+  }
+
+  // 横軸のラベル（多いときは間引く。最後は必ず出す）
+  const step = Math.ceil(items.length / Math.max(2, Math.floor(graphW / 44)))
+  ctx.textAlign = "center"
+  ctx.textBaseline = "top"
+  items.forEach((item, i) => {
+    if ((items.length - 1 - i) % step !== 0) return
+    ctx.fillStyle = i === items.length - 1 ? "rgba(230,237,243,0.95)" : "rgba(154,164,178,0.8)"
+    ctx.fillText(item.day.slice(5).replace("-", "/"), x(i), pad.top + graphH + 6)
+  })
+
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#00ffc8"
+  const line = (values, color) => {
+    const points = values.map((v, i) => v === null ? null : { x: x(i), y: y(v) }).filter(Boolean)
+    ctx.strokeStyle = color
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    points.forEach((p, n) => n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))
+    ctx.stroke()
+    ctx.fillStyle = color
+    points.forEach(p => {
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2)
+      ctx.fill()
+    })
+    ctx.lineWidth = 1
+  }
+  line(items.map(item => item.bullRate), accent)
+  line(items.map(item => item.bulls ? item.innerOfBull : null), "#ffd54f")
+}
+
+// 画面の大きさが変わったら描き直す
+let dataPracticeResizeTimer = null
+window.addEventListener("resize", () => {
+  if (typeof dataGameType === "undefined" || dataGameType !== "practice" || typeof viewMode === "undefined" || viewMode !== "stats") return
+  clearTimeout(dataPracticeResizeTimer)
+  dataPracticeResizeTimer = setTimeout(drawPracticeCharts, 150)
+})

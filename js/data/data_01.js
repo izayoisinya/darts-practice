@@ -62,7 +62,7 @@ function initDataGameSwitch() {
 
 function setDataGameType(type) {
 
-  dataGameType = type === "01" || type === "cricket" ? type : "countup"
+  dataGameType = type === "01" || type === "cricket" || type === "practice" ? type : "countup"
 
   try {
     localStorage.setItem(DATA_GAME_KEY, dataGameType)
@@ -72,6 +72,8 @@ function setDataGameType(type) {
 
   document.body.classList.toggle("data-01", dataGameType !== "countup")
   document.body.classList.toggle("data-cricket", dataGameType === "cricket")
+  // Practice（練習モード）も #zeroOneStatsPanel に出す（data_practice.js）
+  document.body.classList.toggle("data-practice", dataGameType === "practice")
   document.querySelectorAll("#dataGameSwitch button").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.game === dataGameType)
   })
@@ -86,7 +88,7 @@ function setDataGameType(type) {
 // 画面の大きさ・向きが変わったら 01 のグラフも描き直す
 let data01ResizeTimer = null
 window.addEventListener("resize", () => {
-  if (dataGameType === "countup" || typeof viewMode === "undefined" || viewMode !== "stats") return
+  if (dataGameType === "countup" || dataGameType === "practice" || typeof viewMode === "undefined" || viewMode !== "stats") return
   clearTimeout(data01ResizeTimer)
   data01ResizeTimer = setTimeout(() => {
     if (dataGameType === "01") {

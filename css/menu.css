@@ -97,6 +97,7 @@ body.page-menu::before {
 
 .games-panel,
 .utility-panel,
+.practice-panel-menu,
 .updates-panel,
 .news-panel {
   width: 100%;
@@ -113,6 +114,7 @@ body.page-menu::before {
 }
 
 .utility-panel,
+.practice-panel-menu,
 .updates-panel,
 .news-panel {
   padding: 10px 12px 12px;
@@ -639,5 +641,52 @@ body.page-menu::before {
 
 .phone.portrait .backup-reminder-actions button {
   flex: 1;
+}
+
+
+/* ============================== */
+/* PRACTICE（練習モードの入口。practice.html） */
+/* ============================== */
+.practice-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.practice-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  border-radius: 12px;
+  background: rgb(var(--accent-rgb) / 0.08);
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.practice-entry:active {
+  background: rgb(var(--accent-rgb) / 0.2);
+}
+
+.practice-entry-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.practice-entry-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.practice-entry-sub b {
+  margin-left: 4px;
+  font-size: 16px;
+  color: var(--accent);
 }
 

@@ -107,6 +107,14 @@ const SIDE_MENU_GROUPS = [
     ]
   },
   {
+    // 練習モード（practice.html。1 投ごとに記録する）
+    title: "Practice",
+    items: [
+      { label: "Free Throw", link: "practice.html?mode=free" },
+      { label: "Bull", link: "practice.html?mode=bull" }
+    ]
+  },
+  {
     title: "Utility",
     items: [
       { label: "Data", link: "data.html" },
@@ -125,8 +133,18 @@ const SIDE_MENU_GROUPS = [
 ]
 
 // 今の画面（01 は countup.html?game=01、クリケットは countup.html?game=cricket として区別する）
+function readSavedPracticeMode() {
+  try {
+    return localStorage.getItem("dartsPracticeMode") === "free" ? "free" : "bull"
+  } catch {
+    return "bull"
+  }
+}
+
 function getCurrentPageName() {
   const name = location.pathname.split("/").pop() || "index.html"
+  // 練習画面はモードごと（practice.html?mode=bull など）
+  if (name === "practice.html") return `${name}?mode=${new URLSearchParams(location.search).get("mode") || readSavedPracticeMode()}`
   return typeof GAME_TYPE !== "undefined" && GAME_TYPE !== "countup" ? `${name}?game=${GAME_TYPE}` : name
 }
 

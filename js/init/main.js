@@ -24,6 +24,7 @@ async function initApp() {
   applyOrientationPreference()
   refreshLayout()
   initMenuSummary()
+  renderMenuPracticeSummary()
 
   // 記録を保存できなかったら警告を出す（storage.js が "darts:save-failed" を送る。backup_ui.js）
   if (typeof showSaveFailedWarning === "function") {
@@ -154,6 +155,15 @@ window.applyOrientationPreference = applyOrientationPreference
 //   CountUp：平均スコア・平均ラウンドスコア・ゲーム数
 //   01     ：上がり率・上がったゲームの平均ダーツ数・ゲーム数（設定はまとめて）
 //   Cricket：平均 MPR・全部クローズできた割合・ゲーム数
+// メニュー画面の Practice：今日のフリースロー・ブル練の投数
+async function renderMenuPracticeSummary() {
+  if (!document.getElementById("menuPracticeFree") || typeof initPracticeStorage !== "function") return
+  await initPracticeStorage()
+  const counts = countPracticeDayThrows(readPracticeDays()[getPracticeDayKey(Date.now())])
+  document.getElementById("menuPracticeFree").textContent = counts.free
+  document.getElementById("menuPracticeBull").textContent = counts.bull
+}
+
 function initMenuSummary() {
 
   if (!document.getElementById("menuAvgScore")) return

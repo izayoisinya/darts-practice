@@ -76,7 +76,7 @@ GitHub 上のリポジトリ（`izayoisinya/darts-practice`）を iPad 及びタ
 
 ## 4. 画面構成
 
-画面は以下の 5 つの HTML で構成される。画面の画像は `docs/images/` にあり、サンプルデータを入れた状態で撮影したものである。
+画面は以下の 6 つの HTML で構成される。画面の画像は `docs/images/` にあり、サンプルデータを入れた状態で撮影したものである。
 
 | ファイル | 画面 |
 | --- | --- |
@@ -85,8 +85,9 @@ GitHub 上のリポジトリ（`izayoisinya/darts-practice`）を iPad 及びタ
 | `data.html` | データ表示画面（見出しは Data。メニューの名前に合わせる） |
 | `settings.html` | 設定画面 |
 | `news.html` | お知らせ画面 |
+| `practice.html` | 練習画面（フリースロー・ブル練。4.6） |
 
-メイン画面以外では、画面右端の細い帯（幅 10px）をタップするか、画面の右端から 48px 以内（Android は OS の「戻る」ジェスチャーが端を使うため 96px 以内）で触れて左へスワイプするとサイドメニューが右から横にすべって出てきて、各画面へ遷移できる。メニューを右へスワイプするか、外側をタップすると閉じる。スワイプ中はメニューが指に合わせて動き、離したときに半分以上（または素早く）動かしていれば開閉する（`main.js` の `setupSideMenu()` / `setSideMenuOpen()`、`lay_menu.css`）。メニューの中身は、ステータスバー・ホームバー・横向きの丸い角に重ならないよう安全領域の分だけ内側に寄せる。中身は全画面共通で、`core.js` の `renderSideMenu()` が `SIDE_MENU_GROUPS` から作る（各 HTML には空の `<div id="sideMenu">` だけを置く。`initApp()` の最初に呼ぶ）。ボタンは Main Menu の下にグループ（`.menu-group`）で分ける：Game（CountUp・01・Cricket）、Utility（Data・Settings・Info）、カウントアップ画面だけ This Game（Reset Game。赤系の色）。今いる画面のボタンは色を変え（`.current`）、押すと画面を開き直さずメニューを閉じる。スワイプは document 全体で受けるので、ボードなどの上から始めても開ける。（`isSideMenuSwipeStart()` / `getSideMenuSwipeZone()`）。パソコン（`body.desktop`）では細い帯に気づきにくいので、右端の真ん中に「MENU」のつまみ（`.menu-edge::after`）を出し、クリックで開く。キーボードでは、つまみ（Tab で選べる）の Enter / Space で開き、Tab でメニューのボタンに入ると開き、Esc で閉じる。
+メイン画面以外では、画面右端の細い帯（幅 10px）をタップするか、画面の右端から 48px 以内（Android は OS の「戻る」ジェスチャーが端を使うため 96px 以内）で触れて左へスワイプするとサイドメニューが右から横にすべって出てきて、各画面へ遷移できる。メニューを右へスワイプするか、外側をタップすると閉じる。スワイプ中はメニューが指に合わせて動き、離したときに半分以上（または素早く）動かしていれば開閉する（`main.js` の `setupSideMenu()` / `setSideMenuOpen()`、`lay_menu.css`）。メニューの中身は、ステータスバー・ホームバー・横向きの丸い角に重ならないよう安全領域の分だけ内側に寄せる。中身は全画面共通で、`core.js` の `renderSideMenu()` が `SIDE_MENU_GROUPS` から作る（各 HTML には空の `<div id="sideMenu">` だけを置く。`initApp()` の最初に呼ぶ）。ボタンは Main Menu の下にグループ（`.menu-group`）で分ける：Game（CountUp・01・Cricket）、Practice（Free Throw・Bull）、Utility（Data・Settings・Info）、カウントアップ画面だけ This Game（Reset Game。赤系の色）。今いる画面のボタンは色を変え（`.current`）、押すと画面を開き直さずメニューを閉じる。スワイプは document 全体で受けるので、ボードなどの上から始めても開ける。（`isSideMenuSwipeStart()` / `getSideMenuSwipeZone()`）。パソコン（`body.desktop`）では細い帯に気づきにくいので、右端の真ん中に「MENU」のつまみ（`.menu-edge::after`）を出し、クリックで開く。キーボードでは、つまみ（Tab で選べる）の Enter / Space で開き、Tab でメニューのボタンに入ると開き、Esc で閉じる。
 
 **左上の戻るボタン**：設定・お知らせ・データ画面のヘッダーの左上に「‹ Menu」を置き、メインメニューに戻れるようにした（ホーム画面アプリにはブラウザの戻るがなく、サイドメニューのスワイプは気付きにくいため）。見た目は `base.css` の `.header-back`。データ画面ではトップのとき「‹ Menu」、History / Stats を開いているときは同じボタンが「‹ Top」（データのトップへ）になる（`data_hub.js` の `setDataHubOpen()`）。ゲーム画面はヘッダーに点数などが詰まっていて、押し間違えてゲームを離れないよう置かない（サイドメニューから戻る）。
 
@@ -338,11 +339,25 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
 
 「すべて / 更新情報 / お知らせ / 更新予定」のタブで切り替えて表示する。ページの高さは画面に固定し、タイトルの下（`main.info-container`）だけをスクロールさせる（ページの高さを中身に合わせると、背景のグラデーションが中身の下端で切れて繰り返し表示されるため。`news.css`）。タブはスクロールしても上に残す（`.info-tabs` に `position: sticky`。下を流れる一覧が透けないよう欄と同じ色の背景を付ける。狭い画面も横 1 列）。内容は `js/ui/news.js` の `INFO_CONTENT` に直接書かれており、メイン画面のブロックと共通である。
 
+### 4.6 practice.html（練習画面）
+
+始める・終える・保存するの操作がない練習モード（`js/practice/practice.js`、`lay_practice.css`）。家でふらっと投げた分も記録が貯まるようにするためのもの。1 投ごとにすぐ保存し、日付（投げた時刻の日）で自動的に区切る。途中で閉じても記録は残る。
+
+- **モード**（ヘッダーの Free Throw / Bull。`?mode=free` / `?mode=bull`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
+  - **フリースロー**：狙いを決めずにボード入力で刺さった位置を記録する。今日の投数・ブル数・インブル数を出す
+  - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board でボード入力にも切り替えられる（`dartsPracticeBullInput`）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
+- 直前の投げ（今日のこのモードの 12 投）と Undo（今日のこのモードの最後の 1 投を消す。何回でも戻せる）。ボード入力のときは直前の 3 投に印を付ける
+- **ボード入力**は `board_input.js` をそのまま使う。タップの結果は `onBoardHit()`（練習画面で定義）が受け取り、印は `getBoardMarkerDarts()` から出す（どちらもゲーム画面にはないので、ゲーム画面は今までどおり `addDart()` と今のラウンドの印）
+- **Wake Lock**：練習画面を開いている間は画面が消えないようにする（`navigator.wakeLock.request("screen")`。ほかのアプリに切り替えると外れるので、戻ったら取り直す。使えないブラウザでは何もしない）
+- 入口：メイン画面の Practice（今日の投数つき）、サイドメニューの Practice、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。iPad / iPhone は非対応）
+- データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧と、フリースローのヒートマップ（`data_practice.js`）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
+- 今後：ターゲット練習（クリケットナンバー・任意ナンバー）、上がり目チャレンジ（11 章）
+
 ## 5. ディレクトリ構成
 
 ```
 darts-practice/
-├── index.html / countup.html / data.html / settings.html / news.html
+├── index.html / countup.html / data.html / settings.html / news.html / practice.html
 ├── manifest.json        PWA マニフェスト
 ├── sw.js                Service Worker
 ├── icon-192.png / icon-512.png
@@ -354,7 +369,8 @@ darts-practice/
 │   ├── core/            state.js / core.js / storage.js
 │   ├── init/            main.js
 │   ├── game/            game_core.js / game_countup.js / game_01.js / game_cricket.js / cu_ui.js / board_input.js / stats.js
-│   ├── data/            data_loader.js / data_notes.js / gear.js / data.js / rating.js / heatmap.js / data_01.js / data_cricket.js / data_period.js / data_hub.js
+│   ├── data/            data_loader.js / data_notes.js / gear.js / data.js / rating.js / heatmap.js / data_01.js / data_cricket.js / data_period.js / data_hub.js / data_practice.js
+│   ├── practice/        practice_stats.js / practice.js
 │   └── ui/              chart.js / settings.js / news.js / backup_ui.js
 └── docs/                本設計書と画面画像
 ```
@@ -371,6 +387,7 @@ darts-practice/
 | レイアウト | `layout/lay_input.css` | ゲーム画面の Input エリア |
 | レイアウト | `layout/lay_stats.css` | ゲーム画面の Stats エリア |
 | レイアウト | `layout/lay_menu.css` | サイドメニュー |
+| レイアウト | `layout/lay_practice.css` | 練習画面（practice.html） |
 | レイアウト | `layout/lay_cricket.css` | クリケットだけで使うもの（記入表・ボードの暗転・ボタン入力の並び。`.cricket-only` / `.no-cricket` / `.config-only`） |
 | レイアウト | `layout/lay_data.css` | データ表示画面 |
 | レスポンシブ | `responsive/phone.css` | スマートフォンのレイアウト |
@@ -653,6 +670,16 @@ Count-Up の Stats のヒートマップ（もとの Analysis タブ）。ゲー
 - 位置があるのはボード入力で入れた投だけ。「よく刺さった場所」はボタン入力の投も含めて数える
 - ボードの寸法は `board_input.js` の `REAL_BOARD_RADIUS` と同じ値を持つ（データ画面ではゲーム画面の JS を読み込まないため）
 
+#### practice/practice_stats.js・practice/practice.js・data/data_practice.js
+
+練習モード（4.6）。記録の保存は `storage.js`（6.8）。
+
+| 関数 | 内容 |
+| --- | --- |
+| `getPracticeThrows(mode)` / `summarizeBullThrows()` / `summarizeFreeThrows()` / `countPracticeDayThrows()` | `practice_stats.js`：モードごとの投げと集計（ブル率・イン率・ブル内イン率・連続ブル）。画面の操作は含まない |
+| `addPracticeThrow()` / `undoPracticeThrow()` / `onBoardHit()` / `getBoardMarkerDarts()` / `requestPracticeWakeLock()` | `practice.js`：1 投の記録・取り消し、ボード入力の受け取りと印、Wake Lock |
+| `renderPracticeData()` / `drawPracticeBullChart()` | `data_practice.js`：データ画面の Stats の Practice |
+
 #### data/gear.js
 
 セッティング（チップ・バレル・シャフト・フライトのパーツと、日ごとに使ったセッティング。LocalStorage `dartsGear`）の読み書きと編集画面（`#gearModal`。JS で作る）。
@@ -747,6 +774,8 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 | `dartsSettings` | LocalStorage | 設定 |
 | `dartsDayNotesV2` | LocalStorage | 日別メモ |
 | `dartsGear` | LocalStorage | セッティング（登録したパーツと日ごとのセッティング。6.7） |
+| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。6.8）。使えないときは LocalStorage `dartsPracticeLocal` |
+| `dartsPracticeMode` / `dartsPracticeBullInput` | LocalStorage | 練習画面で最後に選んだモード（`"free"` / `"bull"`）・ブル練の入力（`"button"` / `"board"`） |
 | `dartsDataGame` | LocalStorage | データ画面の Stats で最後に見ていたゲーム |
 | `dartsDataHubPeriod` | LocalStorage | データのトップの Practice で最後に選んだ期間（week / month / year） |
 | `dartsStatsPeriod` | LocalStorage | Stats の Period で最後に選んだ期間（week / month / year） |
@@ -843,11 +872,12 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 ```js
 {
   app: "darts-practice",       // このアプリのファイルかの確認用
-  version: 3,                  // ファイル形式のバージョン（1：最初の形式、2：ゲーム履歴に darts が加わった、3：gear が加わった）
+  version: 4,                  // ファイル形式のバージョン（1：最初の形式、2：ゲーム履歴に darts が加わった、3：gear、4：practice が加わった）
   exportedAt: "2026-09-30T…",  // 書き出した日時
   sessions: [ … ],             // ゲーム履歴（アプリ内の形式。6.2 の左列）
   dayNotes: { "2026-09-29": { … } },  // 日別メモ（6.5 と同じ形）
-  gear: { parts: [ … ], days: { … } }  // セッティング（6.7 と同じ形）
+  gear: { parts: [ … ], days: { … } },  // セッティング（6.7 と同じ形）
+  practice: { "2026-12-29": [ … ] }    // 練習モードの記録（6.8 の 1 投の配列を日ごとに）
 }
 ```
 
@@ -856,7 +886,7 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 - 読み込む前に、追加する件数を確認ダイアログで表示する
 - **バックアップの声かけ**（`backup_ui.js`）：ブラウザのアプリは操作なしに端末のファイルへ保存できないため、メニュー画面で保存を勧め、ワンタップで保存する。最後にバックアップした日時とゲーム数は `dartsBackupInfo` に残し、設定画面に出す。ブラウザのデータを消すとこの記録も消えるので、消したあとは「まだ一度もバックアップしていません」から数え直す。記録が 0 件のときはメニュー画面に読み込みへの案内を出す
 - **自動削除からの保護**：起動のたびに `navigator.storage.persist()` を呼び、容量が足りないときなどにブラウザが自動でデータを消さないよう頼む（認められるかはブラウザが決める。自分でブラウザのデータを消すと消える）
-- 形式を変えるときは `BACKUP_VERSION` を上げる。アプリより新しいバージョンのファイルは読み込まない。古いバージョンのファイルはそのまま読める（バージョン 1 のファイルのゲーム履歴は darts なしとして読む。バージョン 2 以前のファイルはセッティングなしとして読む）
+- 形式を変えるときは `BACKUP_VERSION` を上げる。アプリより新しいバージョンのファイルは読み込まない。古いバージョンのファイルはそのまま読める（バージョン 1 のファイルのゲーム履歴は darts なしとして読む。バージョン 2 以前のファイルはセッティングなし、3 以前は練習モードの記録なしとして読む）。練習モードの記録は、日ごとにまだない投げ（時刻 `t` で見分ける）だけを足す
 
 ### 6.7 セッティング
 
@@ -869,6 +899,28 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 
 - パーツは種類ごとに名前で登録する。日ごとの記録はパーツの id で持つので、名前を直すと前の日の表示も変わる。使った日があるパーツは消せない
 - 今後、パーツごとに成績を絞り込む（そのパーツを使った日のゲームだけを見る）ための記録
+
+### 6.8 練習モードの記録
+
+ゲームの記録とは別に、日ごとに 1 件で持つ（1 投ごとに保存するので、その日の分だけを書き直す。全部をまとめて書き直すと投数が増えたときに重くなる）。`storage.js` の `initPracticeStorage()` / `readPracticeDays()` / `writePracticeDay(day, throws)`。
+
+```js
+// IndexedDB（ゲームの記録と同じ dartsPracticeDB の app ストア）
+{ id: "practice:2026-12-29", day: "2026-12-29", throws: [ 1 投, … ], updatedAt }
+
+// 1 投
+{
+  t: 1798540000000,   // 時刻（ms。同じ日の中で重ならない。バックアップの重複判定にも使う）
+  m: "bull",          // モード（"free" フリースロー / "bull" ブル練。今後 "target" / "checkout_challenge" を足す）
+  h: "OB",            // 刺さった場所（"S20"・"T19"・"D16"・"OB"・"IB"・"MISS"）
+  s: 50,              // 点（ブルは設定の Bull Mode で 50 / 25）
+  i: "button",        // 入力（"board" / "button"）
+  x: 0.012, y: -0.03  // 位置（ボード入力だけ。6.2 の darts の pos と同じ本物のボードの比率）
+}
+```
+
+- IndexedDB が使えない・書けないときは LocalStorage `dartsPracticeLocal`（`{ "YYYY-MM-DD": [ … ] }`）に書き、次に開いたときに IndexedDB に移す。どちらにも書けなければ保存できなかった警告を出す（`darts:save-failed`）
+- 集計はモードごと。ヒートマップは位置のある投げ（ボード入力）だけ
 
 ## 7. データフロー
 
@@ -920,6 +972,10 @@ graph LR
   data --> rating[data/rating.js]
   notes[data/data_notes.js] --> dl
   hub[data/data_hub.js] --> gear[data/gear.js]
+  practice[practice/practice.js] --> pstats[practice/practice_stats.js]
+  practice --> storage
+  practice --> board
+  dpractice[data/data_practice.js] --> pstats
   hub[data/data_hub.js] --> dl
   settings[ui/settings.js] --> storage
   main --> state[core/state.js]
@@ -958,6 +1014,11 @@ graph LR
 | `core.js` の `detectDevice()`（端末判定） | Android は幅 1500px 未満だとスマホ判定になり、iPad と同じ大きさの 10〜11 インチ Android タブレット（例：Galaxy Tab S4 横 1138px）もスマホ用レイアウトになる。iPad は幅に関係なくタブレット判定で、基準がそろっていない。RedMagic Astra（約 9 インチ）は現状のスマホ用レイアウトで不自由なし。**一般公開前に**「画面の短い辺が一定以上ならタブレット」など iPad / Android 共通の基準に見直し、Astra をどちらに寄せるかは実機で見比べて決める |
 
 ## 11. 今後の拡張予定
+
+**練習モード**（4.6。2026.12.29 にフリースロー・ブル練を実装）
+
+- ターゲット練習：クリケットナンバー（20〜15・ブル。固定・順送り・ランダム）と任意ナンバー（1〜20・ブル、リング指定）を同じ仕組みのプリセットにする。入力はボードか「トリプル / ダブル / シングル / 外れ」のボタン。ヒット率・トリプル率・ダブル率・3 投あたりのマーク数、ターゲットごとの成績（苦手ナンバー）。ヒット率の分母はそのターゲットを狙った投げだけ
+- 上がり目チャレンジ：ランダムな残り点数を 3 投以内に上がれたら次へ、何回続けて上がれるか。3 投で上がれない・バストで終わり。連続成功に応じて出題範囲を広げ、外したときにリカバリーしにくい数字も混ぜる（最小投数・上がり方の数・1 投目を外したときに上がれる残りが残るか、で難易度を付ける）。上がれない数字はアウト方式ごとに計算して出さない（Double Out なら 159・162・163・165・166・168・169 と 171 以上）。未決定：アウト方式の初期値、出題範囲と難易度の刻み、ライフ制、ヒントあり・なしの最高記録を分けるか
 
 **ゲーム追加**
 
@@ -1134,3 +1195,4 @@ graph LR
 | 2026.12.3 | Board Size が Steel のときは、ボードの色をスティール用（Phoenix の色で、インナーブル赤・アウターブル緑）にする。そのあいだ設定の Board Color は選べない |
 | 2026.12.4 | 実ブラウザのレビューの指摘を修正：パソコンでサイドメニューを開く「MENU」のつまみとキーボード操作、01 の BUST 表示を次の 1 投で消す、01 のバストしたラウンドをアワードに数えない（`getAwardRounds()`）、Period・ヒートマップの推移の縦軸の目盛りが同じ数字にならないように（`getAxisTickDigits()`）、History の絞り込みが 0 件のときのページ送りを「0 / 0」に、お知らせの予定を更新、01 の履歴カードの 80% Stats に説明、設定の Rounds が変えられない理由を表示 |
 | 2026.12.25 | 今後の拡張予定に、Muse で記録していた案を追記（スマホ 2 台のカメラ入力と競合の状況、DARTSLIVE HOME 連携の却下、位置の可視化・分析側を強みにする方向、一般公開・料金と利用状況の計測の案） |
+| 2026.12.29 | 練習モード（practice.html）を追加：フリースロー（ボード入力で位置を記録）とブル練（大きな 3 ボタン / ボード）。1 投ごとに保存し日付で区切る、何回でも戻せる Undo、Wake Lock。記録は日ごとに IndexedDB（`practice:YYYY-MM-DD`）。メイン画面・サイドメニュー・Android のショートカットに入口、データ画面のトップのカレンダーと選んだ日、Stats の Practice。バックアップに含める（`BACKUP_VERSION` 4）。`board_input.js` はタップの結果を `onBoardHit()` でも受け取れるようにした |

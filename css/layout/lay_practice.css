@@ -1,0 +1,400 @@
+/* ===================================================== */
+/* 練習画面（practice.html / practice.js）                 */
+/* ===================================================== */
+/*
+  ページの高さは画面に固定し（base.css）、ヘッダーの下を左右 2 列（横向き）か上下（縦向き）に分ける。
+  左（上）：今日の成績・直前の投げ・Undo。右（下）：ボードか、ブル練の大きな 3 ボタン
+*/
+body.page-practice {
+  display: flex;
+  flex-direction: column;
+
+  background:
+    radial-gradient(circle at 15% 12%, rgba(0, 255, 200, 0.10), transparent 34%),
+    var(--bg-main);
+  color: var(--text-main);
+}
+
+.practice-header {
+  flex: none;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: calc(var(--safe-top) + 12px) var(--gutter-right) 12px var(--gutter-left);
+
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-main);
+}
+
+.practice-header h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.phone .practice-header h1 {
+  font-size: 22px;
+}
+
+.practice-header .practice-tabs {
+  margin-left: auto;
+}
+
+/* 切り替えのボタン（Free Throw / Bull、Buttons / Board） */
+.practice-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid rgba(71, 85, 105, 0.5);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+}
+
+.practice-tabs button {
+  min-height: 38px;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.practice-tabs.small button {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.practice-tabs button.active {
+  background: rgb(var(--accent-rgb) / 0.18);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.6);
+}
+
+.phone .practice-header .practice-tabs button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+/* 中身：横向きは左右 2 列、縦向きは上下 */
+.practice-main {
+  flex: 1;
+  min-height: 0;
+
+  display: grid;
+  grid-template-columns: minmax(260px, 38%) minmax(0, 1fr);
+  gap: 14px;
+
+  padding: 14px var(--gutter-right) 14px var(--gutter-left);
+}
+
+.portrait .practice-main {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.practice-panel {
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  background: linear-gradient(165deg, #151922 0%, #10141d 100%);
+}
+
+.phone .practice-panel {
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+
+/* 左（上）：今日の成績 */
+.practice-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.practice-side-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.practice-today {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-rgb) / 0.9);
+}
+
+/* ブル練のときだけ入力の切り替えを出す */
+body:not(.practice-bull) .practice-input-switch {
+  display: none;
+}
+
+.practice-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.practice-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #1c212c;
+}
+
+.practice-stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.practice-stat-value {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-stat.main .practice-stat-value {
+  font-size: 34px;
+}
+
+.practice-stat-value small {
+  margin-left: 2px;
+  font-size: 0.55em;
+}
+
+.practice-stat-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 縦向きは成績を横に並べて小さく（入力の場所を広く取る） */
+.portrait .practice-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.phone.portrait .practice-stat {
+  padding: 6px 8px;
+}
+
+.phone.portrait .practice-stat-value,
+.phone.portrait .practice-stat.main .practice-stat-value {
+  font-size: 20px;
+}
+
+.practice-recent-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.practice-recent-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.practice-recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.practice-chip {
+  padding: 3px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: #171c27;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.practice-chip.inner { color: #ffd54f; border-color: rgba(255, 213, 79, 0.45); }
+.practice-chip.bull { color: var(--accent); border-color: rgb(var(--accent-rgb) / 0.45); }
+.practice-chip.miss { color: var(--text-muted); }
+
+.practice-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.phone.portrait .practice-recent-wrap {
+  display: none;
+}
+
+.practice-undo {
+  min-height: 48px;
+  margin-top: auto;
+  border: 1px solid #3a3f4b;
+  border-radius: 12px;
+  background: #1a1f29;
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.practice-undo:disabled {
+  opacity: 0.4;
+}
+
+.portrait .practice-undo {
+  min-height: 40px;
+}
+
+/* 右（下）：入力 */
+.practice-input {
+  display: flex;
+  flex-direction: column;
+}
+
+.practice-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+body:not(.practice-board-input) .practice-board {
+  display: none;
+}
+
+/* ブル練の 3 ボタン：遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく */
+.practice-bull-buttons {
+  flex: 1;
+  min-height: 0;
+
+  display: grid;
+  grid-template-rows: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+body.practice-board-input .practice-bull-buttons {
+  display: none;
+}
+
+.practice-bull-buttons button {
+  min-height: 0;
+  border: 2px solid;
+  border-radius: 20px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.phone .practice-bull-buttons button {
+  font-size: 26px;
+}
+
+.practice-bull-buttons .inner {
+  border-color: rgba(255, 213, 79, 0.6);
+  background: rgba(255, 213, 79, 0.12);
+  color: #ffd54f;
+}
+
+.practice-bull-buttons .outer {
+  border-color: rgb(var(--accent-rgb) / 0.6);
+  background: rgb(var(--accent-rgb) / 0.12);
+  color: var(--accent);
+}
+
+.practice-bull-buttons .miss {
+  border-color: rgba(148, 163, 184, 0.4);
+  background: rgba(148, 163, 184, 0.08);
+  color: #cbd5e1;
+}
+
+.practice-bull-buttons .inner:active { background: rgba(255, 213, 79, 0.3); }
+.practice-bull-buttons .outer:active { background: rgb(var(--accent-rgb) / 0.3); }
+.practice-bull-buttons .miss:active { background: rgba(148, 163, 184, 0.25); }
+
+/* 入れたことが分かるよう、画面の中央に少しのあいだ出す */
+.practice-toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+
+  padding: 10px 22px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.5);
+  border-radius: 999px;
+  background: rgba(17, 21, 28, 0.92);
+
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 700;
+  white-space: pre;
+
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.practice-toast.show {
+  animation: undoToast 0.9s ease forwards;
+}
+
+/* スマホ横：高さが足りないので、成績を 3 列で小さくし、直前の投げは出さない */
+.phone.landscape .practice-main {
+  grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.phone.landscape .practice-side {
+  gap: 8px;
+}
+
+.phone.landscape .practice-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.phone.landscape .practice-stat {
+  padding: 5px 8px;
+}
+
+.phone.landscape .practice-stat-value,
+.phone.landscape .practice-stat.main .practice-stat-value {
+  font-size: 18px;
+}
+
+.phone.landscape .practice-recent-wrap {
+  display: none;
+}
+
+.phone.landscape .practice-undo {
+  min-height: 36px;
+}
+
+.phone.landscape .practice-bull-buttons {
+  gap: 8px;
+}
+
+.phone.landscape .practice-bull-buttons button {
+  font-size: 22px;
+  border-radius: 14px;
+}

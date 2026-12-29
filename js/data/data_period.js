@@ -113,6 +113,8 @@ function renderStatsPeriod() {
 
   const type = getPeriodStatsType()
   const metric = PERIOD_METRICS[type]
+  // Practice（練習モード）には Period を出さない
+  if (!metric) return
   const mode = statsPeriodMode
   const trend = getPeriodTrend(type, mode)
   const nowItem = trend[trend.length - 1]

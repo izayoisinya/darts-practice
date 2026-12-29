@@ -343,15 +343,21 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
 
 始める・終える・保存するの操作がない練習モード（`js/practice/practice.js`、`lay_practice.css`）。家でふらっと投げた分も記録が貯まるようにするためのもの。1 投ごとにすぐ保存し、日付（投げた時刻の日）で自動的に区切る。途中で閉じても記録は残る。
 
-- **モード**（ヘッダーの Free Throw / Bull。`?mode=free` / `?mode=bull`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
+- **モード**（ヘッダーの Free Throw / Bull / Target。`?mode=free` / `?mode=bull` / `?mode=target`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
   - **フリースロー**：狙いを決めずにボード入力で刺さった位置を記録する。今日の投数・ブル数・インブル数を出す
-  - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board でボード入力にも切り替えられる（`dartsPracticeBullInput`）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
+  - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board でボード入力にも切り替えられる（`dartsPracticeBullInput`。ターゲット練習と共通）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
+  - **ターゲット練習**：狙う数字を決めて投げる。選び方は 2 つ（LocalStorage `dartsPracticeTarget` に残す）
+    - Cricket：20 / 19 / 18 / 17 / 16 / 15 / Bull。Fixed（選んだ数字のまま）/ Order（3 投ごとに 20→15→Bull→20 の順に進む）/ Random（3 投ごとにほかの数字へ）。Undo でラウンドの初めまで戻すと数字も戻る
+    - Number：1〜20・Bull とリングの指定（Any / Single / Double / Triple。Bull は Any / In-Bull）。上がり目のダブル練習などに使う
+    - 入力はボタン（Triple / Double / Single / Miss。Bull は In-Bull / Outer Bull / Miss）かボード。ボードは今のターゲット以外を暗くする（リングの指定があればそのリングだけ明るく。`updatePracticeBoardTarget()`）
+    - 入力の上に今の狙い（20・D16 など。Order / Random は次の数字まで何投か）。今のターゲットの今日の投数・ヒット率・トリプル率・ダブル率（Bull はインブル率）・3 投あたりのマーク数を出す（ほかのターゲットとは混ぜない）
+    - ヒット：リングの指定がなければ狙った数字のどこか、指定があればそのリングだけ。マーク：シングル 1・ダブル 2・トリプル 3（Bull はアウター 1・インナー 2）。ヒット率の分母はそのターゲットを狙った投げだけ
 - 直前の投げ（今日のこのモードの 12 投）と Undo（今日のこのモードの最後の 1 投を消す。何回でも戻せる）。ボード入力のときは直前の 3 投に印を付ける
 - **ボード入力**は `board_input.js` をそのまま使う。タップの結果は `onBoardHit()`（練習画面で定義）が受け取り、印は `getBoardMarkerDarts()` から出す（どちらもゲーム画面にはないので、ゲーム画面は今までどおり `addDart()` と今のラウンドの印）
 - **Wake Lock**：練習画面を開いている間は画面が消えないようにする（`navigator.wakeLock.request("screen")`。ほかのアプリに切り替えると外れるので、戻ったら取り直す。使えないブラウザでは何もしない）
-- 入口：メイン画面の Practice（今日の投数つき）、サイドメニューの Practice、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。iPad / iPhone は非対応）
-- データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧と、フリースローのヒートマップ（`data_practice.js`）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
-- 今後：ターゲット練習（クリケットナンバー・任意ナンバー）、上がり目チャレンジ（11 章）
+- 入口：メイン画面の Practice（Free Throw / Bull / Target。今日の投数つき）、サイドメニューの Practice、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。iPad / iPhone は非対応）
+- データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧、ターゲット練習のターゲットごとの表（投数・ヒット率・トリプル率・ダブル率・3 投あたりのマーク。10 投以上でヒット率がいちばん低いターゲットに「苦手」）、フリースローのヒートマップ（`data_practice.js`）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
+- 今後：上がり目チャレンジ（11 章）
 
 ## 5. ディレクトリ構成
 
@@ -677,6 +683,8 @@ Count-Up の Stats のヒートマップ（もとの Analysis タブ）。ゲー
 | 関数 | 内容 |
 | --- | --- |
 | `getPracticeThrows(mode)` / `summarizeBullThrows()` / `summarizeFreeThrows()` / `countPracticeDayThrows()` | `practice_stats.js`：モードごとの投げと集計（ブル率・イン率・ブル内イン率・連続ブル）。画面の操作は含まない |
+| `parsePracticeHit()` / `isPracticeTargetHit()` / `summarizeTargetThrows()` / `summarizeTargetsByKey()` / `formatPracticeTarget()` | `practice_stats.js`：ターゲット練習のヒット・マークの判定と、ターゲット（数字とリングの指定）ごとの集計 |
+| `advancePracticeTarget()` / `renderTargetPicker()` / `renderTargetButtons()` / `updatePracticeBoardTarget()` | `practice.js`：ターゲット練習の順送り・ランダム、選択、ボタン、ボードの明るさ |
 | `addPracticeThrow()` / `undoPracticeThrow()` / `onBoardHit()` / `getBoardMarkerDarts()` / `requestPracticeWakeLock()` | `practice.js`：1 投の記録・取り消し、ボード入力の受け取りと印、Wake Lock |
 | `renderPracticeData()` / `drawPracticeBullChart()` | `data_practice.js`：データ画面の Stats の Practice |
 
@@ -775,7 +783,8 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 | `dartsDayNotesV2` | LocalStorage | 日別メモ |
 | `dartsGear` | LocalStorage | セッティング（登録したパーツと日ごとのセッティング。6.7） |
 | `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。6.8）。使えないときは LocalStorage `dartsPracticeLocal` |
-| `dartsPracticeMode` / `dartsPracticeBullInput` | LocalStorage | 練習画面で最後に選んだモード（`"free"` / `"bull"`）・ブル練の入力（`"button"` / `"board"`） |
+| `dartsPracticeMode` / `dartsPracticeBullInput` | LocalStorage | 練習画面で最後に選んだモード（`"free"` / `"bull"` / `"target"`）・ブル練とターゲット練習の入力（`"button"` / `"board"`） |
+| `dartsPracticeTarget` | LocalStorage | ターゲット練習の設定（`{ preset: "cricket" \| "number", order: "fixed" \| "seq" \| "random", cricket, number, ring }`） |
 | `dartsDataGame` | LocalStorage | データ画面の Stats で最後に見ていたゲーム |
 | `dartsDataHubPeriod` | LocalStorage | データのトップの Practice で最後に選んだ期間（week / month / year） |
 | `dartsStatsPeriod` | LocalStorage | Stats の Period で最後に選んだ期間（week / month / year） |
@@ -911,11 +920,12 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 // 1 投
 {
   t: 1798540000000,   // 時刻（ms。同じ日の中で重ならない。バックアップの重複判定にも使う）
-  m: "bull",          // モード（"free" フリースロー / "bull" ブル練。今後 "target" / "checkout_challenge" を足す）
+  m: "bull",          // モード（"free" フリースロー / "bull" ブル練 / "target" ターゲット練習。今後 "checkout_challenge" を足す）
   h: "OB",            // 刺さった場所（"S20"・"T19"・"D16"・"OB"・"IB"・"MISS"）
   s: 50,              // 点（ブルは設定の Bull Mode で 50 / 25）
   i: "button",        // 入力（"board" / "button"）
-  x: 0.012, y: -0.03  // 位置（ボード入力だけ。6.2 の darts の pos と同じ本物のボードの比率）
+  x: 0.012, y: -0.03, // 位置（ボード入力だけ。6.2 の darts の pos と同じ本物のボードの比率）
+  tg: 20, rg: "any"   // ターゲット練習だけ：狙った数字（25 はブル）とリングの指定（"any" / "S" / "D" / "T"）
 }
 ```
 
@@ -1015,9 +1025,8 @@ graph LR
 
 ## 11. 今後の拡張予定
 
-**練習モード**（4.6。2026.12.29 にフリースロー・ブル練を実装）
+**練習モード**（4.6。2026.12.29 にフリースロー・ブル練・ターゲット練習を実装）
 
-- ターゲット練習：クリケットナンバー（20〜15・ブル。固定・順送り・ランダム）と任意ナンバー（1〜20・ブル、リング指定）を同じ仕組みのプリセットにする。入力はボードか「トリプル / ダブル / シングル / 外れ」のボタン。ヒット率・トリプル率・ダブル率・3 投あたりのマーク数、ターゲットごとの成績（苦手ナンバー）。ヒット率の分母はそのターゲットを狙った投げだけ
 - 上がり目チャレンジ：ランダムな残り点数を 3 投以内に上がれたら次へ、何回続けて上がれるか。3 投で上がれない・バストで終わり。連続成功に応じて出題範囲を広げ、外したときにリカバリーしにくい数字も混ぜる（最小投数・上がり方の数・1 投目を外したときに上がれる残りが残るか、で難易度を付ける）。上がれない数字はアウト方式ごとに計算して出さない（Double Out なら 159・162・163・165・166・168・169 と 171 以上）。未決定：アウト方式の初期値、出題範囲と難易度の刻み、ライフ制、ヒントあり・なしの最高記録を分けるか
 
 **ゲーム追加**
@@ -1196,3 +1205,4 @@ graph LR
 | 2026.12.4 | 実ブラウザのレビューの指摘を修正：パソコンでサイドメニューを開く「MENU」のつまみとキーボード操作、01 の BUST 表示を次の 1 投で消す、01 のバストしたラウンドをアワードに数えない（`getAwardRounds()`）、Period・ヒートマップの推移の縦軸の目盛りが同じ数字にならないように（`getAxisTickDigits()`）、History の絞り込みが 0 件のときのページ送りを「0 / 0」に、お知らせの予定を更新、01 の履歴カードの 80% Stats に説明、設定の Rounds が変えられない理由を表示 |
 | 2026.12.25 | 今後の拡張予定に、Muse で記録していた案を追記（スマホ 2 台のカメラ入力と競合の状況、DARTSLIVE HOME 連携の却下、位置の可視化・分析側を強みにする方向、一般公開・料金と利用状況の計測の案） |
 | 2026.12.29 | 練習モード（practice.html）を追加：フリースロー（ボード入力で位置を記録）とブル練（大きな 3 ボタン / ボード）。1 投ごとに保存し日付で区切る、何回でも戻せる Undo、Wake Lock。記録は日ごとに IndexedDB（`practice:YYYY-MM-DD`）。メイン画面・サイドメニュー・Android のショートカットに入口、データ画面のトップのカレンダーと選んだ日、Stats の Practice。バックアップに含める（`BACKUP_VERSION` 4）。`board_input.js` はタップの結果を `onBoardHit()` でも受け取れるようにした |
+| 2026.12.29 | 練習モードにターゲット練習を追加（Cricket：20〜15・ブルを固定・順送り・ランダム / Number：1〜20・ブルとリングの指定。ボタンかボード入力。今のターゲットの今日のヒット率・トリプル率・ダブル率・3 投あたりのマーク。Stats の Practice にターゲットごとの表と「苦手」の印。1 投に `tg`・`rg` を足した） |

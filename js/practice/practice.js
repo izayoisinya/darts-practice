@@ -4,16 +4,28 @@
 // 始める・終える・保存するの操作がない練習モード。1 投ごとにすぐ保存し、日付で自動的に区切る。
 //   フリースロー（?mode=free）：狙いを決めずにボード入力で刺さった位置を記録する
 //   ブル練（?mode=bull）：インブル / アウターブル / 外れ の大きな 3 ボタン（ボード入力にも切り替えられる）
+//   ターゲット練習（?mode=target）：クリケットナンバー（固定・順送り・ランダム）か好きな数字（リングの指定つき）を狙う。
+//     入力は トリプル / ダブル / シングル / 外れ のボタンか、ボード
 // 記録の保存は storage.js の writePracticeDay()、集計は practice_stats.js。
 // 練習中は画面が消えないよう Wake Lock を使う（使えないブラウザでは何もしない）
 
 const PRACTICE_MODE_KEY = "dartsPracticeMode"
 const PRACTICE_BULL_INPUT_KEY = "dartsPracticeBullInput"
+const PRACTICE_TARGET_KEY = "dartsPracticeTarget"
 const PRACTICE_RECENT_COUNT = 12
+// 順送り・ランダムで次の数字に変えるまでの投数（1 ラウンド）
+const PRACTICE_TARGET_ROUND = 3
 
 let practiceMode = "bull"
-// ブル練の入力（"button" 3 つのボタン〔初期値〕 / "board" ボード）。フリースローはいつもボード
+// ブル練・ターゲット練習の入力（"button" ボタン〔初期値〕 / "board" ボード）。フリースローはいつもボード
 let practiceBullInput = "button"
+// ターゲット練習の設定
+//   preset："cricket" クリケットナンバー / "number" 好きな数字
+//   order：クリケットの "fixed" 固定 / "seq" 順送り（20→15→ブル）/ "random" ランダム
+//   cricket：クリケットで今狙う数字。number：好きな数字（1〜20・25）。ring："any" / "S" / "D" / "T"（ブルは "any" / "D"）
+let practiceTarget = { preset: "cricket", order: "fixed", cricket: 20, number: 20, ring: "any" }
+// 順送り・ランダムの今のラウンドで投げた数（保存しない。開き直したら 0 から）
+let practiceTargetRoundCount = 0
 // ボードで入れた投げの、描いたボードの上のタップ位置（印を付けるため。保存はしない。キーは時刻）
 const practiceBoardTaps = {}
 let practiceWakeLock = null
@@ -24,6 +36,10 @@ function readPracticePrefs() {
   try { saved = localStorage.getItem(PRACTICE_MODE_KEY) || "" } catch {}
   practiceMode = PRACTICE_MODE_LABELS[param] ? param : PRACTICE_MODE_LABELS[saved] ? saved : "bull"
   try { practiceBullInput = localStorage.getItem(PRACTICE_BULL_INPUT_KEY) === "board" ? "board" : "button" } catch {}
+  try {
+    const target = JSON.parse(localStorage.getItem(PRACTICE_TARGET_KEY)) || {}
+    practiceTarget = normalizePracticeTarget({ ...practiceTarget, ...target })
+  } catch {}
 
   // ボード入力のブルの点（設定の Bull Mode。FAT は 50、セパレートは 25）
   try {
@@ -32,8 +48,33 @@ function readPracticePrefs() {
   } catch {}
 }
 
+function normalizePracticeTarget(t) {
+  const num = n => (Number(n) >= 1 && Number(n) <= 20) || Number(n) === 25 ? Number(n) : 20
+  const result = {
+    preset: t.preset === "number" ? "number" : "cricket",
+    order: ["fixed", "seq", "random"].includes(t.order) ? t.order : "fixed",
+    cricket: PRACTICE_CRICKET_TARGETS.includes(Number(t.cricket)) ? Number(t.cricket) : 20,
+    number: num(t.number),
+    ring: ["any", "S", "D", "T"].includes(t.ring) ? t.ring : "any"
+  }
+  // ブルはトリプル・シングルの指定なし（インブルだけ "D"）
+  if (result.number === 25 && (result.ring === "S" || result.ring === "T")) result.ring = "any"
+  return result
+}
+
+function savePracticeTarget() {
+  try { localStorage.setItem(PRACTICE_TARGET_KEY, JSON.stringify(practiceTarget)) } catch {}
+}
+
+// 今狙う数字とリング
+function getCurrentPracticeTarget() {
+  return practiceTarget.preset === "cricket"
+    ? { tg: practiceTarget.cricket, rg: "any" }
+    : { tg: practiceTarget.number, rg: practiceTarget.ring }
+}
+
 function getPracticeInput() {
-  return practiceMode === "bull" ? practiceBullInput : "board"
+  return practiceMode === "free" ? "board" : practiceBullInput
 }
 
 // 今日のこのモードの投げ
@@ -59,12 +100,38 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
     record.x = pos.x
     record.y = pos.y
   }
+  if (practiceMode === "target") {
+    const target = getCurrentPracticeTarget()
+    record.tg = target.tg
+    record.rg = target.rg
+  }
   if (boardTap) practiceBoardTaps[t] = boardTap
 
   throws.push(record)
   writePracticeDay(day, throws)
+  if (practiceMode === "target") advancePracticeTarget()
   requestPracticeWakeLock()
   renderPractice()
+}
+
+// クリケットの順送り・ランダム：3 投ごとに次の数字へ
+function advancePracticeTarget() {
+  if (practiceTarget.preset !== "cricket" || practiceTarget.order === "fixed") return
+  practiceTargetRoundCount++
+  if (practiceTargetRoundCount < PRACTICE_TARGET_ROUND) return
+  practiceTargetRoundCount = 0
+
+  const list = PRACTICE_CRICKET_TARGETS
+  const now = list.indexOf(practiceTarget.cricket)
+  if (practiceTarget.order === "seq") {
+    practiceTarget.cricket = list[(now + 1) % list.length]
+  } else {
+    // ランダム：今と同じ数字は続けない
+    const others = list.filter(n => n !== practiceTarget.cricket)
+    practiceTarget.cricket = others[Math.floor(Math.random() * others.length)]
+  }
+  savePracticeTarget()
+  updatePracticeBoardTarget()
 }
 
 // 今日のこのモードの、最後の 1 投を消す（何回でも戻せる）
@@ -76,6 +143,17 @@ function undoPracticeThrow() {
     const removed = throws.splice(i, 1)[0]
     delete practiceBoardTaps[removed.t]
     writePracticeDay(day, throws)
+    // 順送り・ランダムで数字が変わった直後なら、消した投げの数字に戻す
+    if (practiceMode === "target" && practiceTarget.preset === "cricket" && practiceTarget.order !== "fixed") {
+      if (practiceTargetRoundCount > 0) {
+        practiceTargetRoundCount--
+      } else if (PRACTICE_CRICKET_TARGETS.includes(Number(removed.tg))) {
+        practiceTarget.cricket = Number(removed.tg)
+        practiceTargetRoundCount = PRACTICE_TARGET_ROUND - 1
+        savePracticeTarget()
+        updatePracticeBoardTarget()
+      }
+    }
     showPracticeToast(`Undo  ${formatPracticeHit(removed.h)}`)
     renderPractice()
     return
@@ -120,20 +198,38 @@ function renderPractice() {
     btn.classList.toggle("active", active)
     btn.setAttribute("aria-pressed", String(active))
   })
-  document.body.classList.toggle("practice-free", practiceMode === "free")
-  document.body.classList.toggle("practice-bull", practiceMode === "bull")
+  Object.keys(PRACTICE_MODE_LABELS).forEach(mode => document.body.classList.toggle(`practice-${mode}`, practiceMode === mode))
   document.body.classList.toggle("practice-board-input", getPracticeInput() === "board")
 
   const throws = getTodayPracticeThrows()
   const d = new Date()
   document.getElementById("practiceToday").textContent = `Today · ${d.getMonth() + 1}/${d.getDate()}`
-  document.getElementById("practiceStats").innerHTML = practiceMode === "bull"
-    ? renderBullPracticeStats(summarizeBullThrows(throws))
-    : renderFreePracticeStats(summarizeFreeThrows(throws))
+
+  if (practiceMode === "target") {
+    renderTargetPicker()
+    renderTargetButtons()
+    const target = getCurrentPracticeTarget()
+    const key = `${target.tg}:${target.rg}`
+    const label = formatPracticeTarget(target.tg, target.rg)
+    const left = practiceTarget.preset === "cricket" && practiceTarget.order !== "fixed"
+      ? `<small>${PRACTICE_TARGET_ROUND - practiceTargetRoundCount} 投で次へ</small>` : ""
+    document.getElementById("practiceTargetLabel").innerHTML = `<span>Target</span><strong>${label}</strong>${left}`
+    document.getElementById("practiceStats").innerHTML = renderTargetPracticeStats(
+      summarizeTargetThrows(throws.filter(t => getPracticeTargetKey(t) === key)), label, throws.length)
+  } else {
+    document.getElementById("practiceStats").innerHTML = practiceMode === "bull"
+      ? renderBullPracticeStats(summarizeBullThrows(throws))
+      : renderFreePracticeStats(summarizeFreeThrows(throws))
+  }
 
   const recent = throws.slice(-PRACTICE_RECENT_COUNT).reverse()
   document.getElementById("practiceRecent").innerHTML = recent.length
-    ? recent.map(t => `<span class="practice-chip ${t.h === "IB" ? "inner" : t.h === "OB" ? "bull" : t.h === "MISS" ? "miss" : ""}">${formatPracticeHit(t.h)}</span>`).join("")
+    ? recent.map(t => {
+      const cls = practiceMode === "target"
+        ? (isPracticeTargetHit(t) ? "bull" : "miss")
+        : t.h === "IB" ? "inner" : t.h === "OB" ? "bull" : t.h === "MISS" ? "miss" : ""
+      return `<span class="practice-chip ${cls}">${formatPracticeHit(t.h)}</span>`
+    }).join("")
     : '<span class="practice-empty">投げると、ここに直前の投げが出ます（1 投ごとに自動で保存）</span>'
 
   document.getElementById("practiceUndo").disabled = !throws.length
@@ -151,13 +247,14 @@ function practiceStatHtml(label, value, sub = "", main = false) {
   `
 }
 
+const formatPracticePercent = v => `${v.toFixed(1)}<small>%</small>`
+
 function renderBullPracticeStats(s) {
-  const pct = v => `${v.toFixed(1)}<small>%</small>`
   return [
     practiceStatHtml("Throws", s.total, `Bull ${s.bulls} · Miss ${s.miss}`, true),
-    practiceStatHtml("Bull", pct(s.bullRate), "ブル率（全投）", true),
-    practiceStatHtml("In-Bull", pct(s.innerRate), `インブル率（全投）· ${s.inner}`),
-    practiceStatHtml("In / Bull", pct(s.innerOfBull), "ブルの中のインブル"),
+    practiceStatHtml("Bull", formatPracticePercent(s.bullRate), "ブル率（全投）", true),
+    practiceStatHtml("In-Bull", formatPracticePercent(s.innerRate), `インブル率（全投）· ${s.inner}`),
+    practiceStatHtml("In / Bull", formatPracticePercent(s.innerOfBull), "ブルの中のインブル"),
     practiceStatHtml("Streak", s.streak, `連続ブル · Best ${s.bestStreak}`)
   ].join("")
 }
@@ -170,10 +267,97 @@ function renderFreePracticeStats(s) {
   ].join("")
 }
 
+// ターゲット練習：今のターゲットの今日の成績（ほかのターゲットとは混ぜない）
+function renderTargetPracticeStats(s, label, allCount) {
+  const bull = getCurrentPracticeTarget().tg === 25
+  return [
+    practiceStatHtml("Throws", s.total, `${label} · 今日の全ターゲット ${allCount} 投`, true),
+    practiceStatHtml("Hit", formatPracticePercent(s.hitRate), `ヒット率 · ${s.hits}`, true),
+    bull
+      ? practiceStatHtml("In-Bull", formatPracticePercent(s.doubleRate), `インブル率 · ${s.doubles}`)
+      : practiceStatHtml("Triple", formatPracticePercent(s.tripleRate), `トリプル率 · ${s.triples}`),
+    bull ? "" : practiceStatHtml("Double", formatPracticePercent(s.doubleRate), `ダブル率 · ${s.doubles}`),
+    practiceStatHtml("Marks / 3", s.marksPer3.toFixed(2), "3 投あたりのマーク（MPR）")
+  ].join("")
+}
+
+// ターゲットの選択：Cricket（固定・順送り・ランダムと 20〜15・ブル）/ Number（1〜20・ブルとリング）
+function renderTargetPicker() {
+  const box = document.getElementById("practiceTargetPicker")
+  const t = practiceTarget
+  const tab = (attr, value, label, current) =>
+    `<button type="button" data-${attr}="${value}" class="${current ? "active" : ""}" aria-pressed="${current}">${label}</button>`
+  const chip = (value, current) =>
+    `<button type="button" class="practice-target-chip${current ? " active" : ""}" data-target-num="${value}">${value === 25 ? "Bull" : value}</button>`
+
+  const body = t.preset === "cricket"
+    ? `
+      <span class="practice-tabs small" role="group" aria-label="数字の変え方">
+        ${tab("target-order", "fixed", "Fixed", t.order === "fixed")}
+        ${tab("target-order", "seq", "Order", t.order === "seq")}
+        ${tab("target-order", "random", "Random", t.order === "random")}
+      </span>
+      <div class="practice-target-chips cricket">${PRACTICE_CRICKET_TARGETS.map(n => chip(n, n === t.cricket)).join("")}</div>
+    `
+    : `
+      <div class="practice-target-chips number">${Array.from({ length: 20 }, (_, i) => chip(i + 1, i + 1 === t.number)).join("")}${chip(25, t.number === 25)}</div>
+      <span class="practice-tabs small" role="group" aria-label="リング">
+        ${tab("target-ring", "any", "Any", t.ring === "any")}
+        ${t.number === 25 ? "" : tab("target-ring", "S", "Single", t.ring === "S")}
+        ${tab("target-ring", "D", t.number === 25 ? "In-Bull" : "Double", t.ring === "D")}
+        ${t.number === 25 ? "" : tab("target-ring", "T", "Triple", t.ring === "T")}
+      </span>
+    `
+
+  box.innerHTML = `
+    <span class="practice-tabs small" role="group" aria-label="ターゲットの種類">
+      ${tab("target-preset", "cricket", "Cricket", t.preset === "cricket")}
+      ${tab("target-preset", "number", "Number", t.preset === "number")}
+    </span>
+    ${body}
+  `
+}
+
+// ボタン入力：数字はトリプル / ダブル / シングル / 外れ、ブルはインブル / アウターブル / 外れ
+function renderTargetButtons() {
+  const box = document.getElementById("practiceTargetButtons")
+  const { tg } = getCurrentPracticeTarget()
+  const key = String(tg)
+  if (box.dataset.target === key) return
+  box.dataset.target = key
+  const buttons = tg === 25
+    ? [["IB", "In-Bull", "inner"], ["OB", "Outer Bull", "outer"], ["MISS", "Miss", "miss"]]
+    : [[`T${tg}`, `Triple ${tg}`, "inner"], [`D${tg}`, `Double ${tg}`, "outer"], [`S${tg}`, `Single ${tg}`, "single"], ["MISS", "Miss", "miss"]]
+  box.style.gridTemplateRows = `repeat(${buttons.length}, 1fr)`
+  box.innerHTML = buttons.map(([hit, label, cls]) =>
+    `<button type="button" class="${cls}" data-target-hit="${hit}">${label}</button>`).join("")
+}
+
+// ボードで今のターゲットだけを明るくする（ほかは暗く。リングの指定があればそのリングだけ）
+function updatePracticeBoardTarget() {
+  const svg = document.querySelector("#practiceBoard .board-svg")
+  if (!svg) return
+  const on = practiceMode === "target"
+  const { tg, rg } = getCurrentPracticeTarget()
+  svg.querySelectorAll(".seg").forEach(seg => {
+    let match = Number(seg.dataset.num) === tg
+    if (match && rg !== "any") {
+      match = tg === 25
+        ? seg.classList.contains("seg-inner-bull")
+        : seg.classList.contains(rg === "T" ? "seg-triple" : rg === "D" ? "seg-double" : "seg-single")
+    }
+    seg.classList.toggle("practice-off", on && !match)
+  })
+  svg.querySelectorAll(".board-number").forEach(el => {
+    el.classList.toggle("practice-off", on && Number(el.dataset.num) !== tg)
+  })
+}
+
 function renderPracticeInput() {
   const board = document.getElementById("practiceBoard")
   if (getPracticeInput() === "board") {
     if (!board.querySelector(".board-svg")) renderBoardInput(board)
+    updatePracticeBoardTarget()
   } else {
     board.innerHTML = ""
   }
@@ -222,6 +406,15 @@ function setPracticeMode(mode) {
   renderPractice()
 }
 
+// ターゲットの選択を変えたとき（ラウンドの数え直し・ボードの明るさも合わせる）
+function changePracticeTarget(change) {
+  practiceTarget = normalizePracticeTarget({ ...practiceTarget, ...change })
+  practiceTargetRoundCount = 0
+  savePracticeTarget()
+  updatePracticeBoardTarget()
+  renderPractice()
+}
+
 async function initPracticePage() {
   if (!document.body.classList.contains("page-practice")) return
 
@@ -247,6 +440,29 @@ async function initPracticePage() {
       showPracticeToast(formatPracticeHit(hit))
     })
   })
+
+  // ターゲット練習：選択とボタン入力（中身は描き直すので、親で受ける）
+  document.getElementById("practiceTargetPicker").addEventListener("click", e => {
+    const btn = e.target instanceof Element ? e.target.closest("button") : null
+    if (!btn) return
+    if (btn.dataset.targetPreset) changePracticeTarget({ preset: btn.dataset.targetPreset })
+    else if (btn.dataset.targetOrder) changePracticeTarget({ order: btn.dataset.targetOrder })
+    else if (btn.dataset.targetRing) changePracticeTarget({ ring: btn.dataset.targetRing })
+    else if (btn.dataset.targetNum) {
+      const num = Number(btn.dataset.targetNum)
+      changePracticeTarget(practiceTarget.preset === "cricket" ? { cricket: num } : { number: num })
+    }
+  })
+  document.getElementById("practiceTargetButtons").addEventListener("click", e => {
+    const btn = e.target instanceof Element ? e.target.closest("[data-target-hit]") : null
+    if (!btn) return
+    const hit = btn.dataset.targetHit
+    const parsed = parsePracticeHit(hit)
+    const score = hit === "OB" ? (bullMode === "fat" ? 50 : 25) : parsed ? (parsed.num === 25 ? 50 : parsed.num * { S: 1, D: 2, T: 3 }[parsed.ring]) : 0
+    addPracticeThrow(hit, score, "button")
+    showPracticeToast(formatPracticeHit(hit))
+  })
+
   document.getElementById("practiceUndo").addEventListener("click", undoPracticeThrow)
 
   setPracticeMode(practiceMode)

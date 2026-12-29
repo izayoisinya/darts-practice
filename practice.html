@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="css/layout/lay_practice.css" />
   </head>
 
-  <!-- 練習モード（practice.js）。?mode=free フリースロー / ?mode=bull ブル練。1 投ごとに自動で保存し、日付で区切る -->
+  <!-- 練習モード（practice.js）。?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習。1 投ごとに自動で保存し、日付で区切る -->
   <body class="page-practice">
     <header class="header practice-header">
       <button type="button" class="header-back" data-link="index.html">‹ Menu</button>
@@ -44,6 +44,7 @@
       <span class="practice-tabs" role="group" aria-label="練習の種類">
         <button type="button" data-practice-mode="free">Free Throw</button>
         <button type="button" data-practice-mode="bull">Bull</button>
+        <button type="button" data-practice-mode="target">Target</button>
       </span>
     </header>
 
@@ -52,12 +53,14 @@
       <section class="practice-panel practice-side">
         <div class="practice-side-top">
           <span id="practiceToday" class="practice-today">Today</span>
-          <!-- ブル練の入力の切り替え（3 ボタン / ボード） -->
+          <!-- ブル練・ターゲット練習の入力の切り替え（ボタン / ボード） -->
           <span class="practice-tabs small practice-input-switch" role="group" aria-label="入力のしかた">
             <button type="button" data-practice-input="button">Buttons</button>
             <button type="button" data-practice-input="board">Board</button>
           </span>
         </div>
+        <!-- ターゲット練習の選択（practice.js の renderTargetPicker()） -->
+        <div id="practiceTargetPicker" class="practice-target-picker"></div>
         <div id="practiceStats" class="practice-stats"></div>
         <div class="practice-recent-wrap">
           <span class="practice-recent-label">Recent</span>
@@ -68,12 +71,16 @@
 
       <!-- 入力：ボード（フリースロー・ブル練のボード入力）か、ブル練の 3 ボタン -->
       <section class="practice-panel practice-input">
+        <!-- ターゲット練習の今の狙い -->
+        <div id="practiceTargetLabel" class="practice-target-label"></div>
         <div id="practiceBoard" class="practice-board"></div>
         <div class="practice-bull-buttons">
           <button type="button" class="inner" data-practice-hit="IB">In-Bull</button>
           <button type="button" class="outer" data-practice-hit="OB">Outer Bull</button>
           <button type="button" class="miss" data-practice-hit="MISS">Miss</button>
         </div>
+        <!-- ターゲット練習のボタン（トリプル / ダブル / シングル / 外れ。ブルはインブル / アウターブル / 外れ） -->
+        <div id="practiceTargetButtons" class="practice-bull-buttons practice-target-buttons"></div>
       </section>
     </main>
 

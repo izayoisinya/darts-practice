@@ -3788,3 +3788,51 @@ body.data-practice #periodTrendSection {
   color: var(--text-muted);
 }
 
+/* Stats の Practice：ターゲットごとの成績の表 */
+.practice-target-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.practice-target-row {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1c212c;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-target-row.head {
+  background: transparent;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.practice-target-row.total {
+  background: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  color: var(--text-muted);
+}
+
+.practice-target-row.weak {
+  box-shadow: inset 3px 0 0 #ff6b6b;
+}
+
+.practice-target-row em {
+  margin-left: 4px;
+  font-size: 10px;
+  font-style: normal;
+  color: #ff8a8a;
+}
+
+.phone.portrait .practice-target-row {
+  gap: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+

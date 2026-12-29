@@ -162,6 +162,7 @@ async function renderMenuPracticeSummary() {
   const counts = countPracticeDayThrows(readPracticeDays()[getPracticeDayKey(Date.now())])
   document.getElementById("menuPracticeFree").textContent = counts.free
   document.getElementById("menuPracticeBull").textContent = counts.bull
+  document.getElementById("menuPracticeTarget").textContent = counts.target
 }
 
 function initMenuSummary() {

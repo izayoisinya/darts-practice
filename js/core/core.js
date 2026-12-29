@@ -111,7 +111,8 @@ const SIDE_MENU_GROUPS = [
     title: "Practice",
     items: [
       { label: "Free Throw", link: "practice.html?mode=free" },
-      { label: "Bull", link: "practice.html?mode=bull" }
+      { label: "Bull", link: "practice.html?mode=bull" },
+      { label: "Target", link: "practice.html?mode=target" }
     ]
   },
   {
@@ -135,7 +136,8 @@ const SIDE_MENU_GROUPS = [
 // 今の画面（01 は countup.html?game=01、クリケットは countup.html?game=cricket として区別する）
 function readSavedPracticeMode() {
   try {
-    return localStorage.getItem("dartsPracticeMode") === "free" ? "free" : "bull"
+    const mode = localStorage.getItem("dartsPracticeMode")
+    return mode === "free" || mode === "target" ? mode : "bull"
   } catch {
     return "bull"
   }

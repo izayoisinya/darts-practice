@@ -4,6 +4,7 @@
 // 練習モード（practice.html）の記録を、データ画面の Stats の Practice に出す（#zeroOneStatsPanel を使う）。
 //   ブル練：全部の投げのブル率・イン率・ブル内イン率・最高連続ブル、日ごとの推移（直近 DATA_PRACTICE_DAYS 日）、最近の日の一覧
 //   フリースロー：投数・ブル数、刺さった位置のヒートマップ（heatmap.js の paintHeatmap()）
+//   ターゲット練習：ターゲット（数字とリングの指定）ごとのヒット率・トリプル率・ダブル率・3 投あたりのマーク数（苦手な数字が分かるように）
 // フリースローは狙いが分からないので、ブル練の数字には混ぜない
 const DATA_PRACTICE_DAYS = 30
 const DATA_PRACTICE_RECENT_DAYS = 10
@@ -23,12 +24,13 @@ function renderPracticeData() {
   const days = readPracticeDays()
   const bullThrows = getPracticeThrows("bull", days)
   const freeThrows = getPracticeThrows("free", days)
+  const targetThrows = getPracticeThrows("target", days)
 
-  if (!bullThrows.length && !freeThrows.length) {
+  if (!bullThrows.length && !freeThrows.length && !targetThrows.length) {
     panel.innerHTML = `
       <section class="data-summary-section">
         <h3 class="data-section-title">Practice</h3>
-        <p>練習モードの記録はまだありません。メインメニューの Practice から、フリースローかブル練を始めると、1 投ごとに記録されます。</p>
+        <p>練習モードの記録はまだありません。メインメニューの Practice から、フリースロー・ブル練・ターゲット練習を始めると、1 投ごとに記録されます。</p>
         <button type="button" class="z1-play" onclick="location.href = 'practice.html?mode=bull'">ブル練を始める</button>
       </section>
     `
@@ -93,10 +95,39 @@ function renderPracticeData() {
         </div>
       </section>
     ` : ""}
+    ${targetThrows.length ? renderPracticeTargetSection(targetThrows) : ""}
     ${free.withPos ? renderPracticeHeatmapSection(freeThrows) : ""}
   `
 
   requestAnimationFrame(() => drawPracticeCharts())
+}
+
+// ターゲット練習：ターゲットごとの成績の表（10 投以上のターゲットで、ヒット率がいちばん低いものに印）
+function renderPracticeTargetSection(throws) {
+  const rows = summarizeTargetsByKey(throws)
+  const enough = rows.filter(row => row.total >= 10)
+  const weakest = enough.length > 1 ? enough.reduce((a, b) => b.hitRate < a.hitRate ? b : a) : null
+  const all = summarizeTargetThrows(throws)
+  return `
+    <section class="data-summary-section stats-wide">
+      <h3 class="data-section-title">Target Practice（全 ${throws.length.toLocaleString()} 投）</h3>
+      <div class="practice-target-table">
+        <div class="practice-target-row head"><span>Target</span><span>Throws</span><span>Hit</span><span>Triple</span><span>Double</span><span>Marks / 3</span></div>
+        ${rows.map(row => `
+          <div class="practice-target-row${weakest && row.key === weakest.key ? " weak" : ""}">
+            <span>${row.label}${weakest && row.key === weakest.key ? ' <em>苦手</em>' : ""}</span>
+            <span>${row.total}</span>
+            <span>${row.hitRate.toFixed(1)}%</span>
+            <span>${row.tg === 25 ? "-" : `${row.tripleRate.toFixed(1)}%`}</span>
+            <span>${row.doubleRate.toFixed(1)}%</span>
+            <span>${row.marksPer3.toFixed(2)}</span>
+          </div>
+        `).join("")}
+        <div class="practice-target-row total"><span>All</span><span>${all.total}</span><span>${all.hitRate.toFixed(1)}%</span><span>${all.tripleRate.toFixed(1)}%</span><span>${all.doubleRate.toFixed(1)}%</span><span>${all.marksPer3.toFixed(2)}</span></div>
+      </div>
+      <p class="z1-note">ヒット率は、そのターゲットを狙った投げだけで数えます（リングの指定があるときはそのリングだけ）。Double はブルならインブルの割合。Marks / 3 はシングル 1・ダブル 2・トリプル 3（ブルはアウター 1・インナー 2）で数えた 3 投あたりのマーク数です。「苦手」は 10 投以上のターゲットでヒット率がいちばん低いもの。</p>
+    </section>
+  `
 }
 
 // フリースローの刺さった位置（ヒートマップと、よく刺さった場所の上位 8 か所）

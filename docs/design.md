@@ -343,7 +343,7 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
 
 始める・終える・保存するの操作がない練習モード（`js/practice/practice.js`、`lay_practice.css`）。家でふらっと投げた分も記録が貯まるようにするためのもの。1 投ごとにすぐ保存し、日付（投げた時刻の日）で自動的に区切る。途中で閉じても記録は残る。
 
-- **モード**（ヘッダーの Free Throw / Bull / Target。`?mode=free` / `?mode=bull` / `?mode=target`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
+- **モード**（ヘッダーの Free Throw / Bull / Target / Checkout。`?mode=free` / `?mode=bull` / `?mode=target` / `?mode=checkout`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
   - **フリースロー**：狙いを決めずにボード入力で刺さった位置を記録する。今日の投数・ブル数・インブル数を出す
   - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board でボード入力にも切り替えられる（`dartsPracticeBullInput`。ターゲット練習と共通）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
   - **ターゲット練習**：狙う数字を決めて投げる。選び方は 2 つ（LocalStorage `dartsPracticeTarget` に残す）
@@ -352,12 +352,19 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
     - 入力はボタン（Triple / Double / Single / Miss。Bull は In-Bull / Outer Bull / Miss）かボード。ボードは今のターゲット以外を暗くする（リングの指定があればそのリングだけ明るく。`updatePracticeBoardTarget()`）
     - 入力の上に今の狙い（20・D16 など。Order / Random は次の数字まで何投か）。今のターゲットの今日の投数・ヒット率・トリプル率・ダブル率（Bull はインブル率）・3 投あたりのマーク数を出す（ほかのターゲットとは混ぜない）
     - ヒット：リングの指定がなければ狙った数字のどこか、指定があればそのリングだけ。マーク：シングル 1・ダブル 2・トリプル 3（Bull はアウター 1・インナー 2）。ヒット率の分母はそのターゲットを狙った投げだけ
+  - **上がり目チャレンジ**（計算は `practice_checkout.js`）：出題された残り点数を 3 投以内に上がれたら次の数字へ。何回続けて上がれるかを競う。3 投で上がれない・バストで終わり（失敗したら即終了。ライフ制は今後）
+    - 入力はボードだけ。上がり・バストは 01（`isZeroOneBust()`）と同じ決まり（Double Out はダブル、Master Out はダブルかトリプル、FAT のブル 50 はダブル扱い。Double / Master は残り 1 もバスト）
+    - アウト方式は Open / Master / Double（初期値 Master Out。JAPAN・DARTSLIVE などで主流のため）。01 の設定とは別に覚える。挑戦の途中で変えると、確かめてから新しい挑戦にする
+    - 出題：連続成功 5 回ごとに 1 段上がる（`getCheckoutStage()`）。段 1 は 1 本で上がれる数字、段 2 は 60 まで、段 3〜5 はアウト方式ごとの範囲（Double：61〜100・101〜130・131〜170 / Master・Open：61〜110・111〜150・151〜180）。段の中では、上がり方が少ない・1 本目のトリプルを外してシングルになると残りの本数で上がれない数字（難しさ `getCheckoutDifficulty()`）を、段の終わり・段が上がるほど多めに出す。上がれない数字（Double Out の 159・162・163・165・166・168・169 と 171 以上など）はアウト方式ごとに計算して出さない。直前の 6 問と同じ数字は避ける
+    - ヒント（ON / OFF）：今の残りと残りの本数で、よく使われる上がり方を 1 つ出す（`getCheckoutRoutes()`。本数が少ない → D20・D16・D18 などよく使うダブルで上がる → 途中は T20〜T15・ブル・シングル。例：41 は S9 → D16、81 は T15 → D18）。1 度でもヒントを出した挑戦は、最高記録を「ヒントあり」に分ける
+    - 入力の上に残り点数・残りの本数（●）・出題（途中で変わったとき）・ヒント。左に今の連続回数・最高記録（このアウト方式・ヒントの有無）・段、直前の問題ごとの結果（✓ / ✗）。終わったらボードの上に結果（BUST / NO OUT・連続回数・新記録）と「もう一度」
+    - Undo は今の挑戦の最後の 1 投を消す（終わった直後なら挑戦の続きに戻る）。挑戦の途中で閉じても、開き直すと続きから（LocalStorage `dartsPracticeCheckout` に今の挑戦の出題の並びを残す）
 - 直前の投げ（今日のこのモードの 12 投）と Undo（今日のこのモードの最後の 1 投を消す。何回でも戻せる）。ボード入力のときは直前の 3 投に印を付ける
 - **ボード入力**は `board_input.js` をそのまま使う。タップの結果は `onBoardHit()`（練習画面で定義）が受け取り、印は `getBoardMarkerDarts()` から出す（どちらもゲーム画面にはないので、ゲーム画面は今までどおり `addDart()` と今のラウンドの印）
 - **Wake Lock**：練習画面を開いている間は画面が消えないようにする（`navigator.wakeLock.request("screen")`。ほかのアプリに切り替えると外れるので、戻ったら取り直す。使えないブラウザでは何もしない）
-- 入口：メイン画面の Practice（Free Throw / Bull / Target。今日の投数つき）、サイドメニューの Practice、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。iPad / iPhone は非対応）
-- データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧、ターゲット練習のターゲットごとの表（投数・ヒット率・トリプル率・ダブル率・3 投あたりのマーク。10 投以上でヒット率がいちばん低いターゲットに「苦手」）、フリースローのヒートマップ（`data_practice.js`）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
-- 今後：上がり目チャレンジ（11 章）
+- 入口：メイン画面の Practice（Free Throw / Bull / Target / Checkout。今日の投数つき）、サイドメニューの Practice、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。iPad / iPhone は非対応）
+- データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧、ターゲット練習のターゲットごとの表（投数・ヒット率・トリプル率・ダブル率・3 投あたりのマーク。10 投以上でヒット率がいちばん低いターゲットに「苦手」）、上がり目チャレンジのアウト方式ごとの最高記録（ヒントあり・なし別）・段ごとの成功率・苦手な上がり目（2 回以上出て失敗のある数字）、フリースローのヒートマップ（`data_practice.js`。記録のないモードの欄は出さない）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
+- 今後：上がり目チャレンジのライフ制（3 回まで失敗できる）
 
 ## 5. ディレクトリ構成
 
@@ -685,6 +692,8 @@ Count-Up の Stats のヒートマップ（もとの Analysis タブ）。ゲー
 | `getPracticeThrows(mode)` / `summarizeBullThrows()` / `summarizeFreeThrows()` / `countPracticeDayThrows()` | `practice_stats.js`：モードごとの投げと集計（ブル率・イン率・ブル内イン率・連続ブル）。画面の操作は含まない |
 | `parsePracticeHit()` / `isPracticeTargetHit()` / `summarizeTargetThrows()` / `summarizeTargetsByKey()` / `formatPracticeTarget()` | `practice_stats.js`：ターゲット練習のヒット・マークの判定と、ターゲット（数字とリングの指定）ごとの集計 |
 | `advancePracticeTarget()` / `renderTargetPicker()` / `renderTargetButtons()` / `updatePracticeBoardTarget()` | `practice.js`：ターゲット練習の順送り・ランダム、選択、ボタン、ボードの明るさ |
+| `getCheckoutRoutes()` / `getCheckoutDifficulty()` / `getCheckoutPool()` / `pickCheckoutQuestion()` / `computeCheckoutRun()` / `summarizeCheckoutRuns()` / `getCheckoutBest()` | `practice_checkout.js`：上がり目チャレンジの上がり方・難しさ・出題・挑戦の状態と結果。画面の操作は含まない |
+| `startCheckoutRun()` / `afterCheckoutThrow()` / `renderCheckoutPractice()` / `changeCheckoutOut()` | `practice.js`：上がり目チャレンジの挑戦の開始・1 投ごとの判定・表示・アウト方式の切り替え |
 | `addPracticeThrow()` / `undoPracticeThrow()` / `onBoardHit()` / `getBoardMarkerDarts()` / `requestPracticeWakeLock()` | `practice.js`：1 投の記録・取り消し、ボード入力の受け取りと印、Wake Lock |
 | `renderPracticeData()` / `drawPracticeBullChart()` | `data_practice.js`：データ画面の Stats の Practice |
 
@@ -784,6 +793,7 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 | `dartsGear` | LocalStorage | セッティング（登録したパーツと日ごとのセッティング。6.7） |
 | `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。6.8）。使えないときは LocalStorage `dartsPracticeLocal` |
 | `dartsPracticeMode` / `dartsPracticeBullInput` | LocalStorage | 練習画面で最後に選んだモード（`"free"` / `"bull"` / `"target"`）・ブル練とターゲット練習の入力（`"button"` / `"board"`） |
+| `dartsPracticeCheckout` | LocalStorage | 上がり目チャレンジのアウト方式・ヒントの ON / OFF・今の挑戦（`{ out, hint, run: { id, out, questions, hints } }`） |
 | `dartsPracticeTarget` | LocalStorage | ターゲット練習の設定（`{ preset: "cricket" \| "number", order: "fixed" \| "seq" \| "random", cricket, number, ring }`） |
 | `dartsDataGame` | LocalStorage | データ画面の Stats で最後に見ていたゲーム |
 | `dartsDataHubPeriod` | LocalStorage | データのトップの Practice で最後に選んだ期間（week / month / year） |
@@ -920,12 +930,15 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 // 1 投
 {
   t: 1798540000000,   // 時刻（ms。同じ日の中で重ならない。バックアップの重複判定にも使う）
-  m: "bull",          // モード（"free" フリースロー / "bull" ブル練 / "target" ターゲット練習。今後 "checkout_challenge" を足す）
+  m: "bull",          // モード（"free" フリースロー / "bull" ブル練 / "target" ターゲット練習 / "checkout" 上がり目チャレンジ）
   h: "OB",            // 刺さった場所（"S20"・"T19"・"D16"・"OB"・"IB"・"MISS"）
   s: 50,              // 点（ブルは設定の Bull Mode で 50 / 25）
   i: "button",        // 入力（"board" / "button"）
   x: 0.012, y: -0.03, // 位置（ボード入力だけ。6.2 の darts の pos と同じ本物のボードの比率）
-  tg: 20, rg: "any"   // ターゲット練習だけ：狙った数字（25 はブル）とリングの指定（"any" / "S" / "D" / "T"）
+  tg: 20, rg: "any",  // ターゲット練習だけ：狙った数字（25 はブル）とリングの指定（"any" / "S" / "D" / "T"）
+  ru: 1798540000000, qi: 3, q: 81, r: 81, o: "master", hn: 0
+                      // 上がり目チャレンジだけ：挑戦の id・何問目・出題・その投げの前の残り・アウト方式・ヒントを出していたか。
+                      // 成功・失敗・連続回数は記録から計算する（computeCheckoutRun()）
 }
 ```
 
@@ -1025,9 +1038,9 @@ graph LR
 
 ## 11. 今後の拡張予定
 
-**練習モード**（4.6。2026.12.29 にフリースロー・ブル練・ターゲット練習を実装）
+**練習モード**（4.6。2026.12.29 にフリースロー・ブル練・ターゲット練習・上がり目チャレンジを実装）
 
-- 上がり目チャレンジ：ランダムな残り点数を 3 投以内に上がれたら次へ、何回続けて上がれるか。3 投で上がれない・バストで終わり。連続成功に応じて出題範囲を広げ、外したときにリカバリーしにくい数字も混ぜる（最小投数・上がり方の数・1 投目を外したときに上がれる残りが残るか、で難易度を付ける）。上がれない数字はアウト方式ごとに計算して出さない（Double Out なら 159・162・163・165・166・168・169 と 171 以上）。未決定：アウト方式の初期値、出題範囲と難易度の刻み、ライフ制、ヒントあり・なしの最高記録を分けるか
+- 上がり目チャレンジのライフ制（3 回まで失敗できる）。足すときは記録にルールを残し、最高記録を分ける
 
 **ゲーム追加**
 
@@ -1206,3 +1219,4 @@ graph LR
 | 2026.12.25 | 今後の拡張予定に、Muse で記録していた案を追記（スマホ 2 台のカメラ入力と競合の状況、DARTSLIVE HOME 連携の却下、位置の可視化・分析側を強みにする方向、一般公開・料金と利用状況の計測の案） |
 | 2026.12.29 | 練習モード（practice.html）を追加：フリースロー（ボード入力で位置を記録）とブル練（大きな 3 ボタン / ボード）。1 投ごとに保存し日付で区切る、何回でも戻せる Undo、Wake Lock。記録は日ごとに IndexedDB（`practice:YYYY-MM-DD`）。メイン画面・サイドメニュー・Android のショートカットに入口、データ画面のトップのカレンダーと選んだ日、Stats の Practice。バックアップに含める（`BACKUP_VERSION` 4）。`board_input.js` はタップの結果を `onBoardHit()` でも受け取れるようにした |
 | 2026.12.29 | 練習モードにターゲット練習を追加（Cricket：20〜15・ブルを固定・順送り・ランダム / Number：1〜20・ブルとリングの指定。ボタンかボード入力。今のターゲットの今日のヒット率・トリプル率・ダブル率・3 投あたりのマーク。Stats の Practice にターゲットごとの表と「苦手」の印。1 投に `tg`・`rg` を足した） |
+| 2026.12.29 | 練習モードに上がり目チャレンジを追加（`practice_checkout.js`）：残り点数を 3 投以内に上がれたら次へ、何回続けられるか。アウト方式は初期値 Master Out。連続成功 5 回ごとに出題の範囲が広がり、難しい数字も混ぜる。上がり方のヒント（ON / OFF。ヒントありの最高記録は分ける）。Stats の Practice に最高記録・段ごとの成功率・苦手な上がり目 |

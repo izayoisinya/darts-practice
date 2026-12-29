@@ -136,7 +136,8 @@ body.page-practice {
 }
 
 /* ブル練・ターゲット練習のときだけ入力の切り替えを出す */
-body.practice-free .practice-input-switch {
+body.practice-free .practice-input-switch,
+body.practice-checkout .practice-input-switch {
   display: none;
 }
 
@@ -404,7 +405,7 @@ body:not(.practice-target) .practice-target-buttons {
 /* ===================================================== */
 /* ターゲット練習                                          */
 /* ===================================================== */
-body:not(.practice-target) .practice-target-picker,
+body:not(.practice-target) .practice-target-picker:not(.practice-checkout-picker),
 body:not(.practice-target) .practice-target-label {
   display: none;
 }
@@ -521,3 +522,136 @@ body:not(.practice-target) .practice-target-label {
 .phone.portrait .practice-header h1 {
   display: none;
 }
+
+/* ===================================================== */
+/* 上がり目チャレンジ（practice.js の renderCheckoutPractice()） */
+/* ===================================================== */
+body:not(.practice-checkout) .practice-checkout-picker,
+body:not(.practice-checkout) .practice-checkout-label,
+body:not(.practice-checkout) .practice-checkout-result {
+  display: none;
+}
+
+.practice-input {
+  position: relative;
+}
+
+.practice-checkout-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.practice-checkout-left {
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-checkout-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.practice-checkout-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.practice-checkout-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.practice-checkout-dots i.used {
+  background: rgba(148, 163, 184, 0.25);
+}
+
+.practice-checkout-hint {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffd54f;
+}
+
+.phone .practice-checkout-left {
+  font-size: 40px;
+}
+
+.phone .practice-checkout-label {
+  margin-bottom: 6px;
+}
+
+/* 終わったときの結果（ボードの上に重ねる） */
+.practice-checkout-result {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  border-radius: inherit;
+  background: rgba(11, 14, 19, 0.88);
+}
+
+.practice-checkout-result[hidden] {
+  display: none;
+}
+
+.practice-checkout-result-title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #ffd54f;
+}
+
+.practice-checkout-result-title.bust {
+  color: #ff6b6b;
+}
+
+.practice-checkout-result-q {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.practice-checkout-result strong {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.practice-checkout-result strong small {
+  font-size: 18px;
+}
+
+.practice-checkout-result-best {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffd54f;
+}
+
+.practice-checkout-retry {
+  min-width: 200px;
+  min-height: 52px;
+  margin-top: 8px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.6);
+  border-radius: 14px;
+  background: rgb(var(--accent-rgb) / 0.15);
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+

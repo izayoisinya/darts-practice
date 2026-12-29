@@ -6,12 +6,15 @@
 //   ブル練（?mode=bull）：インブル / アウターブル / 外れ の大きな 3 ボタン（ボード入力にも切り替えられる）
 //   ターゲット練習（?mode=target）：クリケットナンバー（固定・順送り・ランダム）か好きな数字（リングの指定つき）を狙う。
 //     入力は トリプル / ダブル / シングル / 外れ のボタンか、ボード
+//   上がり目チャレンジ（?mode=checkout）：出題された残り点数を 3 投以内に上がれたら次へ。何回続けて上がれるか（計算は practice_checkout.js）。
+//     入力はボード。アウト方式は初期値 Master Out（Open / Double にも変えられる）。上がり方のヒントは ON / OFF
 // 記録の保存は storage.js の writePracticeDay()、集計は practice_stats.js。
 // 練習中は画面が消えないよう Wake Lock を使う（使えないブラウザでは何もしない）
 
 const PRACTICE_MODE_KEY = "dartsPracticeMode"
 const PRACTICE_BULL_INPUT_KEY = "dartsPracticeBullInput"
 const PRACTICE_TARGET_KEY = "dartsPracticeTarget"
+const PRACTICE_CHECKOUT_KEY = "dartsPracticeCheckout"
 const PRACTICE_RECENT_COUNT = 12
 // 順送り・ランダムで次の数字に変えるまでの投数（1 ラウンド）
 const PRACTICE_TARGET_ROUND = 3
@@ -26,6 +29,9 @@ let practiceBullInput = "button"
 let practiceTarget = { preset: "cricket", order: "fixed", cricket: 20, number: 20, ring: "any" }
 // 順送り・ランダムの今のラウンドで投げた数（保存しない。開き直したら 0 から）
 let practiceTargetRoundCount = 0
+// 上がり目チャレンジ：アウト方式・ヒントの ON / OFF・今の挑戦（id・アウト方式・出題の並び・ヒントを出した問題）
+//   挑戦の途中で閉じても、開き直すと続きから（LocalStorage に残す）
+let practiceCheckout = { out: "master", hint: false, run: null }
 // ボードで入れた投げの、描いたボードの上のタップ位置（印を付けるため。保存はしない。キーは時刻）
 const practiceBoardTaps = {}
 let practiceWakeLock = null
@@ -39,6 +45,14 @@ function readPracticePrefs() {
   try {
     const target = JSON.parse(localStorage.getItem(PRACTICE_TARGET_KEY)) || {}
     practiceTarget = normalizePracticeTarget({ ...practiceTarget, ...target })
+  } catch {}
+  try {
+    const checkout = JSON.parse(localStorage.getItem(PRACTICE_CHECKOUT_KEY)) || {}
+    practiceCheckout = {
+      out: CHECKOUT_OUTS.includes(checkout.out) ? checkout.out : "master",
+      hint: checkout.hint === true,
+      run: checkout.run && Array.isArray(checkout.run.questions) && checkout.run.questions.length ? checkout.run : null
+    }
   } catch {}
 
   // ボード入力のブルの点（設定の Bull Mode。FAT は 50、セパレートは 25）
@@ -74,7 +88,11 @@ function getCurrentPracticeTarget() {
 }
 
 function getPracticeInput() {
-  return practiceMode === "free" ? "board" : practiceBullInput
+  return practiceMode === "free" || practiceMode === "checkout" ? "board" : practiceBullInput
+}
+
+function savePracticeCheckout() {
+  try { localStorage.setItem(PRACTICE_CHECKOUT_KEY, JSON.stringify(practiceCheckout)) } catch {}
 }
 
 // 今日のこのモードの投げ
@@ -85,9 +103,66 @@ function getTodayPracticeThrows() {
 
 
 // ===============================
+// ===== 上がり目チャレンジ ========
+// ===============================
+// 今の挑戦の投げ（日をまたいでもよい。時刻順）
+function getCheckoutRunThrows() {
+  const run = practiceCheckout.run
+  if (!run) return []
+  const days = readPracticeDays()
+  return Object.keys(days).sort()
+    .reduce((list, day) => list.concat(days[day].filter(t => t.m === "checkout" && t.ru === run.id)), [])
+}
+
+function getCheckoutState() {
+  const run = practiceCheckout.run
+  return run ? computeCheckoutRun(getCheckoutRunThrows(), run.questions, run.out) : null
+}
+
+// 新しい挑戦（最初の問題を出す）
+function startCheckoutRun() {
+  const out = practiceCheckout.out
+  practiceCheckout.run = { id: Date.now(), out, questions: [pickCheckoutQuestion(0, out, bullMode)], hints: [] }
+  savePracticeCheckout()
+}
+
+// 上がったら次の問題を用意する（直前の 6 問と同じ数字は避ける）
+function ensureCheckoutQuestion(state) {
+  const run = practiceCheckout.run
+  if (run.questions[state.qi] !== undefined) return
+  run.questions[state.qi] = pickCheckoutQuestion(state.streak, run.out, bullMode, run.questions.slice(-6))
+  savePracticeCheckout()
+}
+
+// ヒントを出したことを問題ごとに残す（ヒントあり・なしで最高記録を分けるため）
+function markCheckoutHint(state) {
+  const run = practiceCheckout.run
+  if (!run || !practiceCheckout.hint || !state || state.failed || run.hints[state.qi]) return
+  run.hints[state.qi] = 1
+  savePracticeCheckout()
+}
+
+// アウト方式を変える（挑戦の途中なら確かめて、新しい挑戦にする）
+function changeCheckoutOut(out) {
+  if (out === practiceCheckout.out) return
+  const state = getCheckoutState()
+  if (state && !state.failed && (state.streak > 0 || state.darts > 0) &&
+    !confirm("アウト方式を変えると、今の挑戦は終わりにして新しく始めます。よろしいですか？")) return
+  practiceCheckout.out = out
+  startCheckoutRun()
+  renderPracticeInput()
+  renderPractice()
+}
+
+
+// ===============================
 // ===== 記録 =====================
 // ===============================
 function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
+  // 上がり目チャレンジで終わったあとは、もう一度を押すまで入れない
+  const checkoutBefore = practiceMode === "checkout" ? getCheckoutState() : null
+  if (checkoutBefore && checkoutBefore.failed) return
+
   const time = Date.now()
   const day = getPracticeDayKey(time)
   const throws = (readPracticeDays()[day] || []).slice()
@@ -105,13 +180,35 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
     record.tg = target.tg
     record.rg = target.rg
   }
+  if (checkoutBefore) {
+    const run = practiceCheckout.run
+    record.ru = run.id
+    record.qi = checkoutBefore.qi
+    record.q = checkoutBefore.question
+    record.r = checkoutBefore.remaining
+    record.o = run.out
+    record.hn = run.hints[checkoutBefore.qi] ? 1 : 0
+  }
   if (boardTap) practiceBoardTaps[t] = boardTap
 
   throws.push(record)
   writePracticeDay(day, throws)
   if (practiceMode === "target") advancePracticeTarget()
+  if (checkoutBefore) afterCheckoutThrow(checkoutBefore)
   requestPracticeWakeLock()
   renderPractice()
+}
+
+// 上がったら次の問題、終わったら結果
+function afterCheckoutThrow(before) {
+  const state = getCheckoutState()
+  if (state.failed) {
+    const last = state.results[state.results.length - 1]
+    showPracticeToast(last && last.bust ? "BUST" : "NO OUT")
+  } else if (state.qi > before.qi) {
+    ensureCheckoutQuestion(state)
+    showPracticeToast(`OUT!  ${state.streak} 連続`)
+  }
 }
 
 // クリケットの順送り・ランダム：3 投ごとに次の数字へ
@@ -134,8 +231,18 @@ function advancePracticeTarget() {
   updatePracticeBoardTarget()
 }
 
-// 今日のこのモードの、最後の 1 投を消す（何回でも戻せる）
+// 今日のこのモードの、最後の 1 投を消す（何回でも戻せる）。上がり目チャレンジは今の挑戦の最後の 1 投
 function undoPracticeThrow() {
+  if (practiceMode === "checkout") {
+    const last = getCheckoutRunThrows().pop()
+    if (!last) return
+    const day = getPracticeDayKey(last.t)
+    writePracticeDay(day, (readPracticeDays()[day] || []).filter(t => t.t !== last.t))
+    delete practiceBoardTaps[last.t]
+    showPracticeToast(`Undo  ${formatPracticeHit(last.h)}`)
+    renderPractice()
+    return
+  }
   const day = getPracticeDayKey(Date.now())
   const throws = (readPracticeDays()[day] || []).slice()
   for (let i = throws.length - 1; i >= 0; i--) {
@@ -171,6 +278,11 @@ function onBoardHit(hit, boardTap, realPos) {
 
 // ボードの印：今日のこのモードの直前の 3 投（board_input.js の getMarkerRound() が呼ぶ）
 function getBoardMarkerDarts() {
+  // 上がり目チャレンジは今の問題で投げた分だけ
+  if (practiceMode === "checkout") {
+    const state = getCheckoutState()
+    return state ? getCheckoutRunThrows().filter(t => t.qi === state.qi).map(t => ({ boardTap: practiceBoardTaps[t.t] || null })) : []
+  }
   return getTodayPracticeThrows()
     .slice(-3)
     .map(t => ({ boardTap: practiceBoardTaps[t.t] || null }))
@@ -205,7 +317,9 @@ function renderPractice() {
   const d = new Date()
   document.getElementById("practiceToday").textContent = `Today · ${d.getMonth() + 1}/${d.getDate()}`
 
-  if (practiceMode === "target") {
+  if (practiceMode === "checkout") {
+    renderCheckoutPractice()
+  } else if (practiceMode === "target") {
     renderTargetPicker()
     renderTargetButtons()
     const target = getCurrentPracticeTarget()
@@ -223,6 +337,17 @@ function renderPractice() {
   }
 
   const recent = throws.slice(-PRACTICE_RECENT_COUNT).reverse()
+  if (practiceMode === "checkout") {
+    // 上がり目チャレンジは、今の挑戦の問題ごとの結果
+    const state = getCheckoutState()
+    const results = state ? state.results.slice(-PRACTICE_RECENT_COUNT).reverse() : []
+    document.getElementById("practiceRecent").innerHTML = results.length
+      ? results.map(r => `<span class="practice-chip ${r.ok ? "bull" : "miss"}">${r.q} ${r.ok ? "✓" : "✗"}</span>`).join("")
+      : '<span class="practice-empty">上がると、ここに問題ごとの結果が出ます</span>'
+    document.getElementById("practiceUndo").disabled = !getCheckoutRunThrows().length
+    if (typeof renderBoardMarkers === "function") renderBoardMarkers()
+    return
+  }
   document.getElementById("practiceRecent").innerHTML = recent.length
     ? recent.map(t => {
       const cls = practiceMode === "target"
@@ -279,6 +404,69 @@ function renderTargetPracticeStats(s, label, allCount) {
     bull ? "" : practiceStatHtml("Double", formatPracticePercent(s.doubleRate), `ダブル率 · ${s.doubles}`),
     practiceStatHtml("Marks / 3", s.marksPer3.toFixed(2), "3 投あたりのマーク（MPR）")
   ].join("")
+}
+
+// 上がり目チャレンジ：左に連続回数・最高記録・段とアウト方式・ヒントの切り替え、入力の上に残り・残りの本数・ヒント、終わったら結果
+function renderCheckoutPractice() {
+  if (!practiceCheckout.run) startCheckoutRun()
+  const run = practiceCheckout.run
+  const state = getCheckoutState()
+  markCheckoutHint(state)
+
+  const runs = summarizeCheckoutRuns(getPracticeThrows("checkout"))
+  const hintRun = !!run.hints.some(Boolean)
+  const best = getCheckoutBest(runs.filter(r => r.ru !== run.id), run.out, hintRun)
+  const tab = (attr, value, label, current) =>
+    `<button type="button" data-${attr}="${value}" class="${current ? "active" : ""}" aria-pressed="${current}">${label}</button>`
+
+  document.getElementById("practiceCheckoutPicker").innerHTML = `
+    <span class="practice-tabs small" role="group" aria-label="アウト方式">
+      ${CHECKOUT_OUTS.map(out => tab("checkout-out", out, CHECKOUT_OUT_LABELS[out].replace(" Out", ""), practiceCheckout.out === out)).join("")}
+    </span>
+    <span class="practice-tabs small" role="group" aria-label="ヒント">
+      ${tab("checkout-hint", "off", "Hint Off", !practiceCheckout.hint)}
+      ${tab("checkout-hint", "on", "Hint On", practiceCheckout.hint)}
+    </span>
+  `
+
+  document.getElementById("practiceStats").innerHTML = [
+    practiceStatHtml("Streak", state.streak, "連続で上がった数", true),
+    practiceStatHtml("Best", Math.max(best, state.streak), `${CHECKOUT_OUT_LABELS[run.out]}${hintRun ? " · ヒントあり" : ""}`, true),
+    practiceStatHtml("Stage", getCheckoutStage(state.streak), `${CHECKOUT_STAGE_STEP} 回ごとに難しく`)
+  ].join("")
+
+  const label = document.getElementById("practiceCheckoutLabel")
+  const result = document.getElementById("practiceCheckoutResult")
+  if (state.failed) {
+    const last = state.results[state.results.length - 1]
+    const isBest = state.streak > best && state.streak > 0
+    label.innerHTML = ""
+    result.hidden = false
+    result.innerHTML = `
+      <span class="practice-checkout-result-title ${last && last.bust ? "bust" : ""}">${last && last.bust ? "BUST" : "NO OUT"}</span>
+      <span class="practice-checkout-result-q">${last ? `${last.q} を上がれませんでした` : ""}</span>
+      <strong>${state.streak} <small>連続</small></strong>
+      <span class="practice-checkout-result-best">${isBest ? "新記録！" : `Best ${best}`}</span>
+      <button type="button" class="practice-checkout-retry" data-checkout-retry>もう一度</button>
+    `
+    return
+  }
+  result.hidden = true
+  result.innerHTML = ""
+  const dots = Array.from({ length: CHECKOUT_DARTS_PER_QUESTION }, (_, i) => `<i class="${i < state.darts ? "used" : ""}"></i>`).join("")
+  let hint = ""
+  if (practiceCheckout.hint) {
+    const routes = getCheckoutRoutes(state.remaining, run.out, bullMode, CHECKOUT_DARTS_PER_QUESTION - state.darts)
+    hint = `<span class="practice-checkout-hint">${routes.length ? formatCheckoutRoute(routes[0].darts) : "この本数では上がれません"}</span>`
+  }
+  label.innerHTML = `
+    <span class="practice-checkout-left">${state.remaining}</span>
+    <span class="practice-checkout-meta">
+      <span class="practice-checkout-dots" aria-label="残りの本数">${dots}</span>
+      <span>${state.remaining !== state.question ? `出題 ${state.question} · ` : ""}${CHECKOUT_OUT_LABELS[run.out]}</span>
+      ${hint}
+    </span>
+  `
 }
 
 // ターゲットの選択：Cricket（固定・順送り・ランダムと 20〜15・ブル）/ Number（1〜20・ブルとリング）
@@ -439,6 +627,23 @@ async function initPracticePage() {
       addPracticeThrow(hit, score, "button")
       showPracticeToast(formatPracticeHit(hit))
     })
+  })
+
+  // 上がり目チャレンジ：アウト方式・ヒント・もう一度（中身は描き直すので、親で受ける）
+  document.getElementById("practiceCheckoutPicker").addEventListener("click", e => {
+    const btn = e.target instanceof Element ? e.target.closest("button") : null
+    if (!btn) return
+    if (btn.dataset.checkoutOut) changeCheckoutOut(btn.dataset.checkoutOut)
+    if (btn.dataset.checkoutHint) {
+      practiceCheckout.hint = btn.dataset.checkoutHint === "on"
+      savePracticeCheckout()
+      renderPractice()
+    }
+  })
+  document.getElementById("practiceCheckoutResult").addEventListener("click", e => {
+    if (!(e.target instanceof Element) || !e.target.closest("[data-checkout-retry]")) return
+    startCheckoutRun()
+    renderPractice()
   })
 
   // ターゲット練習：選択とボタン入力（中身は描き直すので、親で受ける）

@@ -543,22 +543,36 @@ body.page-menu::before {
     flex: none;
   }
 
-  /* 左列の余った高さはゲームのカードが使う（タブレット横と同じ） */
+  /* 左列の余った高さはゲームのカードが使う（タブレット横と同じ）。
+     足りないときはカードを中身より小さくせず、ページをスクロールさせる（名前と数字が切れないように） */
   .phone.landscape .games-panel {
-    flex: 1;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
-    min-height: 0;
   }
 
   .phone.landscape .game-list {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 auto;
   }
 
   .phone.landscape .game-card {
-    flex: 1 1 0;
+    flex: 1 0 auto;
     min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+  }
+
+  /* 高さを取らないよう、タブレットと同じく左に名前、右に数字の横並び */
+  .phone.landscape .game-card-head {
+    flex: 0 0 36%;
+    min-width: 0;
+  }
+
+  .phone.landscape .game-card .hero-metrics {
+    flex: 1;
+    min-width: 0;
   }
 }
 
@@ -698,8 +712,8 @@ body.page-menu::before {
 }
 
 
-/* スマホ：2 つずつ並べる */
-.phone .practice-actions {
+/* スマホ縦：2 つずつ並べる（スマホ横・Android タブレットは 4 つ並べる） */
+.phone.portrait .practice-actions {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 

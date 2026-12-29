@@ -37,7 +37,7 @@ countup.html    COUNT-UP ゲーム画面（Rounds / Input / Stats の 3 エリ�
 data.html       スコア記録データの表示（見出しは Data）。トップ → History（記録：全ゲームの一覧）/ Stats（分析：ゲームの種類ごと）
 settings.html   設定（入力形式: buttons / board、ブルモード: fat / double、ボードの大きさ: soft / steel、ボードの色: live / phoenix、表示エリアの表示/非表示、画面向き、ストレージ状況、バックアップと声かけの頻度）
 news.html       お知らせ
-practice.html   練習モード（?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習。始める・終える操作なしで 1 投ごとに保存し、日付で区切る）
+practice.html   練習モード（?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習 / ?mode=checkout 上がり目チャレンジ。始める・終える操作なしで 1 投ごとに保存し、日付で区切る）
 sw.js           Service Worker（プリキャッシュ）
 manifest.json   PWA マニフェスト
 ```
@@ -67,8 +67,9 @@ manifest.json   PWA マニフェスト
 | data/ | data_cricket.js | Stats の画面のクリケットの成績の表示（MPR・クローズ率・推移・数字ごとのマーク）・クリケットの履歴カード |
 | data/ | data_period.js | 週・月・年の期間の計算（`getPeriodRange()`）と、Stats の Period（ゲームの種類ごとの期間ごとの平均の推移・前の期間との比較。`renderStatsPeriod()`） |
 | data/ | data_hub.js | データ画面のトップ（開いたときに最初に出す。全ゲームのまとめ・見る画面（History / Stats）の選択・練習した日のカレンダー・今週／今月／今年の練習量（Practice）と選んだ日のメモ（写真）・Bull / Triple の割合・ゲーム。各画面から「‹ Top」・端末の戻るで戻る。トップでは左上が「‹ Menu」） |
-| data/ | data_practice.js | Stats の Practice（ブル練の成績・日ごとの推移・最近の日、ターゲット練習のターゲットごとの表、フリースローのヒートマップ。`renderPracticeData()`） |
+| data/ | data_practice.js | Stats の Practice（ブル練の成績・日ごとの推移・最近の日、ターゲット練習のターゲットごとの表、上がり目チャレンジの最高記録・段ごとの成功率・苦手な上がり目、フリースローのヒートマップ。`renderPracticeData()`） |
 | practice/ | practice_stats.js | 練習モードの集計（`summarizeBullThrows()` / `summarizeFreeThrows()` / `summarizeTargetThrows()` など）。UI 生成は含まない。練習画面とデータ画面で使う |
+| practice/ | practice_checkout.js | 上がり目チャレンジの計算（上がり方 `getCheckoutRoutes()`・難しさ・出題 `pickCheckoutQuestion()`・挑戦の状態と結果 `computeCheckoutRun()` / `summarizeCheckoutRuns()`）。上がり・バストは 01 と同じ決まり。UI 生成は含まない |
 | practice/ | practice.js | 練習画面の UI（1 投の記録・取り消し・表示・Wake Lock）。ボード入力は `board_input.js` を使い、タップの結果を `onBoardHit()` で受け取る |
 | data/ | rating.js | PPD から DARTSLIVE / PHOENIX のレーティング目安を算出 |
 | ui/ | chart.js | ゲーム画面のグラフ描画のみ（計算は stats.js 側） |
@@ -96,8 +97,8 @@ manifest.json   PWA マニフェスト
 | `dartsSettings` | LocalStorage | 設定 |
 | `dartsDayNotesV2` | LocalStorage | 日別メモ（コメント・タグ・画像） |
 | `dartsGear` | LocalStorage | セッティング（登録したパーツ `parts` と日ごとのセッティング `days`。`gear.js`） |
-| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。1 投は `{ t, m, h, s, i, x?, y?, tg?, rg? }`。tg・rg はターゲット練習の狙い。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
-| `dartsPracticeMode` / `dartsPracticeBullInput` / `dartsPracticeTarget` | LocalStorage | 練習画面で最後に選んだモード・ブル練とターゲット練習の入力（ボタン / ボード）・ターゲット練習の設定 |
+| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。1 投は `{ t, m, h, s, i, x?, y?, tg?, rg?, ru?, qi?, q?, r?, o?, hn? }`。tg・rg はターゲット練習の狙い、ru 以降は上がり目チャレンジ（挑戦・問題・残り・アウト方式・ヒント）。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
+| `dartsPracticeMode` / `dartsPracticeBullInput` / `dartsPracticeTarget` / `dartsPracticeCheckout` | LocalStorage | 練習画面で最後に選んだモード・ブル練とターゲット練習の入力（ボタン / ボード）・ターゲット練習の設定・上がり目チャレンジの設定と今の挑戦 |
 | `dartsDataGame` | LocalStorage | データ画面で最後に見ていたゲーム（`"countup"` / `"01"` / `"cricket"`） |
 | `dartsDataHubPeriod` | LocalStorage | データのトップの Practice で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |
 | `dartsStatsPeriod` | LocalStorage | Stats の Period で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |

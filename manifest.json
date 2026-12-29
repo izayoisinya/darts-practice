@@ -54,6 +54,18 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "上がり目チャレンジ",
+      "short_name": "Checkout",
+      "url": "./practice.html?mode=checkout",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

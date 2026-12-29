@@ -5,6 +5,7 @@
 //   ブル練：全部の投げのブル率・イン率・ブル内イン率・最高連続ブル、日ごとの推移（直近 DATA_PRACTICE_DAYS 日）、最近の日の一覧
 //   フリースロー：投数・ブル数、刺さった位置のヒートマップ（heatmap.js の paintHeatmap()）
 //   ターゲット練習：ターゲット（数字とリングの指定）ごとのヒット率・トリプル率・ダブル率・3 投あたりのマーク数（苦手な数字が分かるように）
+//   上がり目チャレンジ：アウト方式ごとの最高連続回数（ヒントあり・なし別）、段ごとの成功率、苦手な上がり目
 // フリースローは狙いが分からないので、ブル練の数字には混ぜない
 const DATA_PRACTICE_DAYS = 30
 const DATA_PRACTICE_RECENT_DAYS = 10
@@ -25,12 +26,13 @@ function renderPracticeData() {
   const bullThrows = getPracticeThrows("bull", days)
   const freeThrows = getPracticeThrows("free", days)
   const targetThrows = getPracticeThrows("target", days)
+  const checkoutThrows = getPracticeThrows("checkout", days)
 
-  if (!bullThrows.length && !freeThrows.length && !targetThrows.length) {
+  if (!bullThrows.length && !freeThrows.length && !targetThrows.length && !checkoutThrows.length) {
     panel.innerHTML = `
       <section class="data-summary-section">
         <h3 class="data-section-title">Practice</h3>
-        <p>練習モードの記録はまだありません。メインメニューの Practice から、フリースロー・ブル練・ターゲット練習を始めると、1 投ごとに記録されます。</p>
+        <p>練習モードの記録はまだありません。メインメニューの Practice から、フリースロー・ブル練・ターゲット練習・上がり目チャレンジを始めると、1 投ごとに記録されます。</p>
         <button type="button" class="z1-play" onclick="location.href = 'practice.html?mode=bull'">ブル練を始める</button>
       </section>
     `
@@ -49,6 +51,7 @@ function renderPracticeData() {
   `
 
   panel.innerHTML = `
+    ${bull.total ? `
     <section class="data-summary-section">
       <h3 class="data-section-title">Bull Practice</h3>
       <div class="z1-stat-cards">
@@ -61,6 +64,8 @@ function renderPracticeData() {
       </div>
       <p class="z1-note">ブル率・インブル率は全部の投げに対して、In / Bull はブルに入った中のインブルの割合です。</p>
     </section>
+    ` : ""}
+    ${free.total ? `
     <section class="data-summary-section">
       <h3 class="data-section-title">Free Throw</h3>
       <div class="z1-stat-cards">
@@ -71,6 +76,7 @@ function renderPracticeData() {
       </div>
       <p class="z1-note">狙いを決めずに投げた記録なので、ブル練の数字には混ぜていません。</p>
     </section>
+    ` : ""}
     ${bullDays.length ? `
       <section class="data-summary-section stats-wide">
         <h3 class="data-section-title">Bull Trend（直近 ${Math.min(bullDays.length, DATA_PRACTICE_DAYS)} 日）</h3>
@@ -95,11 +101,72 @@ function renderPracticeData() {
         </div>
       </section>
     ` : ""}
+    ${checkoutThrows.length ? renderPracticeCheckoutSection(checkoutThrows) : ""}
     ${targetThrows.length ? renderPracticeTargetSection(targetThrows) : ""}
     ${free.withPos ? renderPracticeHeatmapSection(freeThrows) : ""}
   `
 
   requestAnimationFrame(() => drawPracticeCharts())
+}
+
+// 上がり目チャレンジ：アウト方式ごとの最高記録、段ごとの成功率、苦手な上がり目（2 回以上出た数字で成功率の低い順）
+function renderPracticeCheckoutSection(throws) {
+  const runs = summarizeCheckoutRuns(throws)
+  const outs = CHECKOUT_OUTS.filter(out => runs.some(run => run.out === out))
+  // 問題ごとの結果（何問目かから、その時の段が分かる。前の問題は全部上がっているので）
+  const results = []
+  runs.forEach(run => run.results.forEach((r, i) => results.push({ ...r, out: run.out, stage: getCheckoutStage(i) })))
+
+  const stages = [1, 2, 3, 4, 5].map(stage => {
+    const list = results.filter(r => r.stage === stage)
+    return { stage, total: list.length, ok: list.filter(r => r.ok).length }
+  }).filter(row => row.total)
+
+  const byNumber = {}
+  results.forEach(r => {
+    const item = byNumber[r.q] = byNumber[r.q] || { q: r.q, total: 0, ok: 0 }
+    item.total++
+    if (r.ok) item.ok++
+  })
+  const weak = Object.values(byNumber)
+    .filter(item => item.total >= 2 && item.ok < item.total)
+    .sort((a, b) => a.ok / a.total - b.ok / b.total || b.total - a.total)
+    .slice(0, 8)
+
+  return `
+    <section class="data-summary-section">
+      <h3 class="data-section-title">Checkout Challenge</h3>
+      <div class="practice-day-table">
+        <div class="practice-day-row head"><span>Out</span><span>Best</span><span>Best（Hint）</span><span>Runs</span></div>
+        ${outs.map(out => {
+          const list = runs.filter(run => run.out === out)
+          return `
+            <div class="practice-day-row">
+              <span>${CHECKOUT_OUT_LABELS[out].replace(" Out", "")}</span>
+              <span>${getCheckoutBest(runs, out, false)}</span>
+              <span>${list.some(run => run.hint) ? getCheckoutBest(runs, out, true) : "-"}</span>
+              <span>${list.length}</span>
+            </div>
+          `
+        }).join("")}
+      </div>
+      <p class="z1-note">Best は何回続けて上がれたか（1 度でもヒントを出した挑戦は Best（Hint）に分けています）。</p>
+    </section>
+    <section class="data-summary-section">
+      <h3 class="data-section-title">Checkout by Stage</h3>
+      <div class="practice-day-table">
+        <div class="practice-day-row head"><span>Stage</span><span>出題</span><span>成功</span><span>成功率</span></div>
+        ${stages.map(row => `
+          <div class="practice-day-row">
+            <span>${row.stage}</span><span>${row.total}</span><span>${row.ok}</span><span>${(row.ok / row.total * 100).toFixed(0)}%</span>
+          </div>
+        `).join("")}
+      </div>
+      <p class="z1-note">苦手な上がり目：${weak.length
+        ? weak.map(item => `<b class="practice-weak-num">${item.q}</b>（${item.ok}/${item.total}）`).join(" ")
+        : "2 回以上出て失敗のある数字はまだありません"}</p>
+    </section>
+  `
 }
 
 // ターゲット練習：ターゲットごとの成績の表（10 投以上のターゲットで、ヒット率がいちばん低いものに印）

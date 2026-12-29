@@ -3783,7 +3783,7 @@ body.data-practice #periodTrendSection {
 
 .data-hub-practice-row b {
   display: inline-block;
-  width: 42px;
+  width: 66px;
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -3834,5 +3834,10 @@ body.data-practice #periodTrendSection {
   gap: 4px;
   padding: 6px 8px;
   font-size: 12px;
+}
+
+.practice-weak-num {
+  margin-left: 2px;
+  color: #ff8a8a;
 }
 

@@ -112,7 +112,8 @@ const SIDE_MENU_GROUPS = [
     items: [
       { label: "Free Throw", link: "practice.html?mode=free" },
       { label: "Bull", link: "practice.html?mode=bull" },
-      { label: "Target", link: "practice.html?mode=target" }
+      { label: "Target", link: "practice.html?mode=target" },
+      { label: "Checkout", link: "practice.html?mode=checkout" }
     ]
   },
   {
@@ -137,7 +138,7 @@ const SIDE_MENU_GROUPS = [
 function readSavedPracticeMode() {
   try {
     const mode = localStorage.getItem("dartsPracticeMode")
-    return mode === "free" || mode === "target" ? mode : "bull"
+    return mode === "free" || mode === "target" || mode === "checkout" ? mode : "bull"
   } catch {
     return "bull"
   }

@@ -1,5 +1,5 @@
-const APP_CACHE = "darts-app-v118"
-const RUNTIME_CACHE = "darts-runtime-v118"
+const APP_CACHE = "darts-app-v119"
+const RUNTIME_CACHE = "darts-runtime-v119"
 
 const PRECACHE_URLS = [
   "./",
@@ -46,6 +46,7 @@ const PRECACHE_URLS = [
   "./js/data/data_hub.js",
   "./js/data/data_practice.js",
   "./js/practice/practice_stats.js",
+  "./js/practice/practice_checkout.js",
   "./js/practice/practice.js",
   "./js/game/board_input.js",
   "./js/game/cu_ui.js",

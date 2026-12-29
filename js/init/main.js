@@ -163,6 +163,7 @@ async function renderMenuPracticeSummary() {
   document.getElementById("menuPracticeFree").textContent = counts.free
   document.getElementById("menuPracticeBull").textContent = counts.bull
   document.getElementById("menuPracticeTarget").textContent = counts.target
+  document.getElementById("menuPracticeCheckout").textContent = counts.checkout
 }
 
 function initMenuSummary() {

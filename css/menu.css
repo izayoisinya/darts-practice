@@ -649,7 +649,7 @@ body.page-menu::before {
 /* ============================== */
 .practice-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -691,7 +691,11 @@ body.page-menu::before {
 }
 
 
-/* スマホ：3 つ並ぶので、名前の下に今日の投数 */
+/* スマホ：2 つずつ並べ、名前の下に今日の投数 */
+.phone .practice-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .phone .practice-entry {
   flex-direction: column;
   align-items: flex-start;

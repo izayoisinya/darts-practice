@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="css/layout/lay_practice.css" />
   </head>
 
-  <!-- 練習モード（practice.js）。?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習。1 投ごとに自動で保存し、日付で区切る -->
+  <!-- 練習モード（practice.js）。?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習 / ?mode=checkout 上がり目チャレンジ。1 投ごとに自動で保存し、日付で区切る -->
   <body class="page-practice">
     <header class="header practice-header">
       <button type="button" class="header-back" data-link="index.html">‹ Menu</button>
@@ -45,6 +45,7 @@
         <button type="button" data-practice-mode="free">Free Throw</button>
         <button type="button" data-practice-mode="bull">Bull</button>
         <button type="button" data-practice-mode="target">Target</button>
+        <button type="button" data-practice-mode="checkout">Checkout</button>
       </span>
     </header>
 
@@ -61,6 +62,8 @@
         </div>
         <!-- ターゲット練習の選択（practice.js の renderTargetPicker()） -->
         <div id="practiceTargetPicker" class="practice-target-picker"></div>
+        <!-- 上がり目チャレンジのアウト方式・ヒント（practice.js の renderCheckoutPractice()） -->
+        <div id="practiceCheckoutPicker" class="practice-target-picker practice-checkout-picker"></div>
         <div id="practiceStats" class="practice-stats"></div>
         <div class="practice-recent-wrap">
           <span class="practice-recent-label">Recent</span>
@@ -73,6 +76,9 @@
       <section class="practice-panel practice-input">
         <!-- ターゲット練習の今の狙い -->
         <div id="practiceTargetLabel" class="practice-target-label"></div>
+        <!-- 上がり目チャレンジの残り・残りの本数・ヒントと、終わったときの結果 -->
+        <div id="practiceCheckoutLabel" class="practice-checkout-label"></div>
+        <div id="practiceCheckoutResult" class="practice-checkout-result" hidden></div>
         <div id="practiceBoard" class="practice-board"></div>
         <div class="practice-bull-buttons">
           <button type="button" class="inner" data-practice-hit="IB">In-Bull</button>
@@ -97,6 +103,7 @@
 
     <script src="js/game/board_input.js" defer></script>
     <script src="js/practice/practice_stats.js" defer></script>
+    <script src="js/practice/practice_checkout.js" defer></script>
     <script src="js/practice/practice.js" defer></script>
     <script src="js/core/backup.js" defer></script>
     <script src="js/ui/backup_ui.js" defer></script>

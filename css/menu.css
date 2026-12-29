@@ -653,11 +653,14 @@ body.page-menu::before {
   gap: 10px;
 }
 
+/* 名前の下に今日の投数（横に並べると、幅の狭いパソコン・iPad で数字がはみ出す） */
 .practice-entry {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
   min-height: 52px;
   padding: 8px 14px;
   border: 1px solid rgb(var(--accent-rgb) / 0.35);
@@ -674,8 +677,12 @@ body.page-menu::before {
 }
 
 .practice-entry-title {
+  max-width: 100%;
   font-size: 16px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .practice-entry-sub {
@@ -691,14 +698,11 @@ body.page-menu::before {
 }
 
 
-/* スマホ：2 つずつ並べ、名前の下に今日の投数 */
+/* スマホ：2 つずつ並べる */
 .phone .practice-actions {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .phone .practice-entry {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
   padding: 8px 10px;
 }

@@ -345,7 +345,7 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
 
 - **モード**（ヘッダーの Free Throw / Bull / Target / Checkout。`?mode=free` / `?mode=bull` / `?mode=target` / `?mode=checkout`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
   - **フリースロー**：狙いを決めずにボード入力で刺さった位置を記録する。今日の投数・ブル数・インブル数を出す
-  - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board でボード入力にも切り替えられる（`dartsPracticeBullInput`。ターゲット練習と共通）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
+  - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board で切り替えられる（初期値は Board。`dartsPracticeBullInput`。ターゲット練習と共通）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
   - **ターゲット練習**：狙う数字を決めて投げる。選び方は 2 つ（LocalStorage `dartsPracticeTarget` に残す）
     - Cricket：20 / 19 / 18 / 17 / 16 / 15 / Bull。Fixed（選んだ数字のまま）/ Order（3 投ごとに 20→15→Bull→20 の順に進む）/ Random（3 投ごとにほかの数字へ）。Undo でラウンドの初めまで戻すと数字も戻る
     - Number：1〜20・Bull とリングの指定（Any / Single / Double / Triple。Bull は Any / In-Bull）。上がり目のダブル練習などに使う
@@ -358,7 +358,7 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
     - 出題：連続成功 5 回ごとに 1 段上がる（`getCheckoutStage()`）。段 1 は 1 本で上がれる数字、段 2 は 60 まで、段 3〜5 はアウト方式ごとの範囲（Double：61〜100・101〜130・131〜170 / Master・Open：61〜110・111〜150・151〜180）。段の中では、上がり方が少ない・1 本目のトリプルを外してシングルになると残りの本数で上がれない数字（難しさ `getCheckoutDifficulty()`）を、段の終わり・段が上がるほど多めに出す。上がれない数字（Double Out の 159・162・163・165・166・168・169 と 171 以上など）はアウト方式ごとに計算して出さない。直前の 6 問と同じ数字は避ける
     - ヒント（ON / OFF）：今の残りと残りの本数で、よく使われる上がり方を 1 つ出す（`getCheckoutRoutes()`。本数が少ない → D20・D16・D18 などよく使うダブルで上がる → 途中は T20〜T15・ブル・シングル。例：41 は S9 → D16、81 は T15 → D18）。1 度でもヒントを出した挑戦は、最高記録を「ヒントあり」に分ける
     - 入力の上に残り点数・残りの本数（●）・出題（途中で変わったとき）・ヒント。左に今の連続回数・最高記録（このアウト方式・ヒントの有無）・段、直前の問題ごとの結果（✓ / ✗）。終わったらボードの上に結果（BUST / NO OUT・連続回数・新記録）と「もう一度」
-    - Undo は今の問題で投げた分だけ戻せる（上がった・失敗した直後は、次の問題を投げるまでその問題の投げを戻せる。終わった直後なら挑戦の続きに戻る）。挑戦の途中で閉じても、開き直すと続きから（LocalStorage `dartsPracticeCheckout` に今の挑戦の出題の並びを残す）
+    - Undo は今の問題で投げた分だけ戻せる。上がったら、その問題の投げはもう戻せない（成功を取り消せないように）。失敗した直後は入力ミスの救済として、次の問題を投げるまでその問題の投げを戻せる（終わった直後なら挑戦の続きに戻る）。挑戦の途中で閉じても、開き直すと続きから（LocalStorage `dartsPracticeCheckout` に今の挑戦の出題の並びを残す）
 - 直前の投げ（今日のこのモードの 12 投）と Undo（今投げているラウンド〔3 投〕の分だけ戻せる。ラウンドを投げ終えても次の 1 投までは戻せ、次のラウンドに入ったら前のラウンドは戻せない。ターゲットが変わったら新しいラウンド。`practiceUndoRound` に今のラウンドの投げの時刻を持ち、保存はしないので開き直したら戻せない）。ボード入力のときは直前の 3 投に印を付ける
 - **ボード入力**は `board_input.js` をそのまま使う。タップの結果は `onBoardHit()`（練習画面で定義）が受け取り、印は `getBoardMarkerDarts()` から出す（どちらもゲーム画面にはないので、ゲーム画面は今までどおり `addDart()` と今のラウンドの印）
 - **Wake Lock**：練習画面を開いている間は画面が消えないようにする（`navigator.wakeLock.request("screen")`。ほかのアプリに切り替えると外れるので、戻ったら取り直す。使えないブラウザでは何もしない）
@@ -791,7 +791,7 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 | `dartsDayNotesV2` | LocalStorage | 日別メモ |
 | `dartsGear` | LocalStorage | セッティング（登録したパーツと日ごとのセッティング。6.7） |
 | `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。6.8）。使えないときは LocalStorage `dartsPracticeLocal` |
-| `dartsPracticeMode` / `dartsPracticeBullInput` | LocalStorage | 練習画面で最後に選んだモード（`"free"` / `"bull"` / `"target"`）・ブル練とターゲット練習の入力（`"button"` / `"board"`） |
+| `dartsPracticeMode` / `dartsPracticeBullInput` | LocalStorage | 練習画面で最後に選んだモード（`"free"` / `"bull"` / `"target"`）・ブル練とターゲット練習の入力（`"board"` 初期値 / `"button"`） |
 | `dartsPracticeCheckout` | LocalStorage | 上がり目チャレンジのアウト方式・ヒントの ON / OFF・ルール（ライフの数 1 / 3）・今の挑戦（`{ out, hint, lives, run: { id, out, lives, questions, hints } }`） |
 | `dartsPracticeTarget` | LocalStorage | ターゲット練習の設定（`{ preset: "cricket" \| "number", order: "fixed" \| "seq" \| "random", cricket, number, ring }`） |
 | `dartsDataGame` | LocalStorage | データ画面の Stats で最後に見ていたゲーム |
@@ -1220,3 +1220,4 @@ graph LR
 | 2026.12.29 | 練習モードに上がり目チャレンジを追加（`practice_checkout.js`）：残り点数を 3 投以内に上がれたら次へ、何回続けられるか。アウト方式は初期値 Master Out。連続成功 5 回ごとに出題の範囲が広がり、難しい数字も混ぜる。上がり方のヒント（ON / OFF。ヒントありの最高記録は分ける）。Stats の Practice に最高記録・段ごとの成功率・苦手な上がり目 |
 | 2026.12.29 | 上がり目チャレンジにライフ制を追加：ルール Sudden（1 回の失敗で終わり）/ 3 Lives（3 回まで失敗でき、失敗しても次の数字へ）。1 投に `lv`（ライフの数）を足し、最高記録はルールごとに分ける（`computeCheckoutRun()` に lives、`getCheckoutBest()` にルール） |
 | 2026.12.29 | 練習モードの Undo を今投げているラウンド（3 投。上がり目チャレンジは今の問題）までに制限（`notePracticeUndoRound()` / `getPracticeUndoTarget()`） |
+| 2026.12.30 | 実ブラウザのテストの指摘を修正：上がり目チャレンジで上がった直後は Undo で戻せないように、ブル練・ターゲット練習の入力の初期値を Board に、メイン画面の Practice の入口を名前の下に今日の投数を出す形にした（パソコン幅で数字がはみ出していた） |

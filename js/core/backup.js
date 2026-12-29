@@ -8,7 +8,8 @@ const BACKUP_APP_ID = "darts-practice"
 // 1：最初の形式
 // 2：ゲームの記録に 1 投ごとの記録（darts）が加わった（1 の形式もそのまま読める）
 // 3：セッティング（gear：登録したパーツと日ごとのセッティング）が加わった（1・2 の形式もそのまま読める）
-const BACKUP_VERSION = 3
+// 4：練習モードの記録（practice：日ごとの 1 投ごとの記録）が加わった（1〜3 の形式もそのまま読める）
+const BACKUP_VERSION = 4
 const BACKUP_DAY_NOTES_KEY = "dartsDayNotesV2"
 const BACKUP_GEAR_KEY = "dartsGear"
 const BACKUP_GEAR_TYPES = ["tip", "barrel", "shaft", "flight"]
@@ -101,7 +102,8 @@ function createBackupData() {
     exportedAt: new Date().toISOString(),
     sessions: readSessions().slice(),
     dayNotes: readDayNotesForBackup(),
-    gear: readGearForBackup()
+    gear: readGearForBackup(),
+    practice: typeof readPracticeDays === "function" ? readPracticeDays() : {}
   }
 }
 
@@ -208,8 +210,27 @@ function planBackupImport(data) {
     }
   })
 
+  // 練習モード：日ごとに、まだない投げ（時刻 t で見分ける）だけを足す
+  const currentPractice = typeof readPracticeDays === "function" ? readPracticeDays() : {}
+  const incomingPractice = data.practice && typeof data.practice === "object" ? data.practice : {}
+  const practiceDays = {}
+  let newPracticeThrows = 0
+
+  Object.keys(incomingPractice).forEach(day => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Array.isArray(incomingPractice[day])) return
+    const current = currentPractice[day] || []
+    const times = new Set(current.map(t => t.t))
+    const added = incomingPractice[day].filter(t =>
+      t && typeof t.t === "number" && typeof t.m === "string" && typeof t.h === "string" && !times.has(t.t))
+    if (!added.length) return
+    practiceDays[day] = current.concat(added).sort((a, b) => a.t - b.t)
+    newPracticeThrows += added.length
+  })
+
   return {
     totalSessions: incoming.length,
+    practiceDays,
+    newPracticeThrows,
     newSessions,
     mergedNotes,
     updatedNoteCount,
@@ -235,6 +256,10 @@ function applyBackupImport(plan) {
     } catch {
       throw new Error("セッティングを保存できませんでした（端末の保存容量が不足している可能性があります）")
     }
+  }
+
+  if (plan.newPracticeThrows > 0 && typeof writePracticeDay === "function") {
+    Object.keys(plan.practiceDays).forEach(day => writePracticeDay(day, plan.practiceDays[day]))
   }
 
   const merged = readSessions()

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Practice | Darts Practice</title>
+
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0,
+                maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <meta name="theme-color" content="#0f1115" />
+
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+
+    <meta name="apple-mobile-web-app-title" content="Darts Practice" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+
+    <link rel="manifest" href="manifest.json" />
+
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/layout/lay_core.css" />
+    <link rel="stylesheet" href="css/layout/lay_menu.css" />
+    <link rel="stylesheet" href="css/layout/lay_input.css" />
+    <link rel="stylesheet" href="css/layout/lay_practice.css" />
+  </head>
+
+  <!-- 練習モード（practice.js）。?mode=free フリースロー / ?mode=bull ブル練。1 投ごとに自動で保存し、日付で区切る -->
+  <body class="page-practice">
+    <header class="header practice-header">
+      <button type="button" class="header-back" data-link="index.html">‹ Menu</button>
+      <h1>Practice</h1>
+      <span class="practice-tabs" role="group" aria-label="練習の種類">
+        <button type="button" data-practice-mode="free">Free Throw</button>
+        <button type="button" data-practice-mode="bull">Bull</button>
+      </span>
+    </header>
+
+    <main class="practice-main">
+      <!-- 今日の成績・直前の投げ・戻る -->
+      <section class="practice-panel practice-side">
+        <div class="practice-side-top">
+          <span id="practiceToday" class="practice-today">Today</span>
+          <!-- ブル練の入力の切り替え（3 ボタン / ボード） -->
+          <span class="practice-tabs small practice-input-switch" role="group" aria-label="入力のしかた">
+            <button type="button" data-practice-input="button">Buttons</button>
+            <button type="button" data-practice-input="board">Board</button>
+          </span>
+        </div>
+        <div id="practiceStats" class="practice-stats"></div>
+        <div class="practice-recent-wrap">
+          <span class="practice-recent-label">Recent</span>
+          <div id="practiceRecent" class="practice-recent"></div>
+        </div>
+        <button type="button" id="practiceUndo" class="practice-undo">Undo</button>
+      </section>
+
+      <!-- 入力：ボード（フリースロー・ブル練のボード入力）か、ブル練の 3 ボタン -->
+      <section class="practice-panel practice-input">
+        <div id="practiceBoard" class="practice-board"></div>
+        <div class="practice-bull-buttons">
+          <button type="button" class="inner" data-practice-hit="IB">In-Bull</button>
+          <button type="button" class="outer" data-practice-hit="OB">Outer Bull</button>
+          <button type="button" class="miss" data-practice-hit="MISS">Miss</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="menuOverlay" class="menu-overlay"></div>
+
+    <div id="menuEdge" class="menu-edge"></div>
+
+    <!-- サイドメニューの中身は core.js の renderSideMenu() が作る（全画面共通） -->
+    <div id="sideMenu" class="side-menu" role="navigation"></div>
+
+    <script src="js/core/state.js" defer></script>
+    <script src="js/core/core.js" defer></script>
+    <script src="js/core/storage.js" defer></script>
+
+    <script src="js/game/board_input.js" defer></script>
+    <script src="js/practice/practice_stats.js" defer></script>
+    <script src="js/practice/practice.js" defer></script>
+    <script src="js/core/backup.js" defer></script>
+    <script src="js/ui/backup_ui.js" defer></script>
+    <script src="js/init/main.js" defer></script>
+  </body>
+</html>

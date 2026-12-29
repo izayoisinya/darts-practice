@@ -707,3 +707,144 @@ function saveSession() {
   
   writeSessions(sessions)
 }
+
+// ===============================
+// ===== 練習モードの記録 ==========
+// ===============================
+// 練習画面（practice.html）の 1 投ごとの記録。ゲームの記録とは別に、日ごとに 1 件で持つ
+// （1 投ごとに保存するので、その日の分だけを書き直す。全部をまとめて書き直すと投数が増えたとき重くなる）
+//   IndexedDB：ゲームの記録と同じ app ストアに { id: "practice:YYYY-MM-DD", day, throws: [ … ], updatedAt }
+//   IndexedDB が使えないとき：LocalStorage "dartsPracticeLocal" に { "YYYY-MM-DD": [ … ] }
+// 1 投：{ t, m, h, s, i, x?, y? }
+//   t 時刻（ms）/ m モード（"free" フリースロー・"bull" ブル練）/ h 刺さった場所（"S20"・"T19"・"D16"・"OB"・"IB"・"MISS"）
+//   s 点 / i 入力（"board" ボード・"button" ボタン）/ x, y 位置（ボード入力だけ。6.2 の darts の pos と同じ本物のボードの比率）
+const PRACTICE_ID_PREFIX = "practice:"
+const PRACTICE_LOCAL_KEY = "dartsPracticeLocal"
+
+let practiceDaysCache = null
+let practiceInitPromise = null
+let practiceWriteQueue = Promise.resolve()
+
+function readPracticeDaysFromLocalStorage() {
+  try {
+    const data = JSON.parse(localStorage.getItem(PRACTICE_LOCAL_KEY) || "{}")
+    return data && typeof data === "object" ? data : {}
+  } catch {
+    return {}
+  }
+}
+
+function writePracticeDaysToLocalStorage(days) {
+  try {
+    localStorage.setItem(PRACTICE_LOCAL_KEY, JSON.stringify(days))
+    return true
+  } catch {
+    return false
+  }
+}
+
+function readPracticeDaysFromDb() {
+  return openSessionDb().then(db =>
+    new Promise((resolve, reject) => {
+      const tx = db.transaction(SESSION_STORE_NAME, "readonly")
+      const store = tx.objectStore(SESSION_STORE_NAME)
+      const days = {}
+      const request = store.openCursor()
+
+      request.onsuccess = () => {
+        const cursor = request.result
+        if (!cursor) {
+          resolve(days)
+          return
+        }
+        const value = cursor.value
+        if (value && typeof value.id === "string" && value.id.indexOf(PRACTICE_ID_PREFIX) === 0 && Array.isArray(value.throws)) {
+          days[value.day] = value.throws
+        }
+        cursor.continue()
+      }
+      request.onerror = () => reject(request.error || new Error("Failed to read practice from IndexedDB"))
+
+      tx.oncomplete = () => db.close()
+      tx.onabort = () => db.close()
+      tx.onerror = () => db.close()
+    })
+  )
+}
+
+// その日の分を書く（投げがなければ消す）
+function writePracticeDayToDb(day, throws) {
+  return openSessionDb().then(db =>
+    new Promise((resolve, reject) => {
+      const tx = db.transaction(SESSION_STORE_NAME, "readwrite")
+      const store = tx.objectStore(SESSION_STORE_NAME)
+      const id = PRACTICE_ID_PREFIX + day
+      if (throws.length) store.put({ id, day, throws, updatedAt: Date.now() })
+      else store.delete(id)
+
+      tx.oncomplete = () => {
+        db.close()
+        resolve()
+      }
+      tx.onerror = tx.onabort = () => {
+        const err = tx.error || new Error("Failed to write practice to IndexedDB")
+        db.close()
+        reject(err)
+      }
+    })
+  )
+}
+
+function initPracticeStorage() {
+  if (practiceInitPromise) return practiceInitPromise
+
+  practiceInitPromise = (async () => {
+    const local = readPracticeDaysFromLocalStorage()
+    practiceDaysCache = local
+
+    if (!supportsIndexedDb()) return practiceDaysCache
+
+    try {
+      const fromDb = await readPracticeDaysFromDb()
+      // LocalStorage に残っている分（IndexedDB に書けなかった日）は、投げの多い方を使って IndexedDB に移す
+      for (const day of Object.keys(local)) {
+        if (!fromDb[day] || fromDb[day].length < local[day].length) {
+          fromDb[day] = local[day]
+          await writePracticeDayToDb(day, local[day])
+        }
+      }
+      localStorage.removeItem(PRACTICE_LOCAL_KEY)
+      practiceDaysCache = fromDb
+    } catch {
+      // IndexedDB が使えなければ LocalStorage のまま
+    }
+
+    return practiceDaysCache
+  })()
+
+  return practiceInitPromise
+}
+
+// 日ごとの記録（{ "YYYY-MM-DD": [ 1 投, … ] }）。initPracticeStorage() のあとに使う
+function readPracticeDays() {
+  if (!practiceDaysCache) practiceDaysCache = readPracticeDaysFromLocalStorage()
+  return practiceDaysCache
+}
+
+// その日の記録を保存する（画面の中の記録はすぐ変え、端末への書き込みは順番に行う）
+function writePracticeDay(day, throws) {
+  const days = readPracticeDays()
+  if (throws.length) days[day] = throws
+  else delete days[day]
+
+  const snapshot = throws.slice()
+  practiceWriteQueue = practiceWriteQueue
+    .then(() => {
+      if (!supportsIndexedDb()) throw new Error("no IndexedDB")
+      return writePracticeDayToDb(day, snapshot)
+    })
+    .catch(() => {
+      if (!writePracticeDaysToLocalStorage(readPracticeDays())) notifySessionsSaveFailed()
+    })
+  return practiceWriteQueue
+}

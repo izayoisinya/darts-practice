@@ -171,6 +171,10 @@ function normalizeViewMode(mode) {
 // Stats：ヘッダーで選んだゲームの成績を描く
 function renderStatsView() {
   // Period（週・月・年ごとの推移）はどのゲームでも出す（data_period.js）
+  if (typeof dataGameType !== "undefined" && dataGameType === "practice") {
+    if (typeof renderPracticeData === "function") renderPracticeData()
+    return
+  }
   if (typeof renderStatsPeriod === "function") renderStatsPeriod()
   if (typeof dataGameType !== "undefined" && dataGameType === "01") {
     renderZeroOneData()

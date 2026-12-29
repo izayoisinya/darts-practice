@@ -115,6 +115,21 @@
         </div>
       </section>
 
+      <!-- 練習モード（practice.html）。始める・終える操作なしで 1 投ごとに記録する。数字は今日の投数（main.js の renderMenuPracticeSummary()） -->
+      <section class="practice-panel-menu">
+        <p class="section-label">Practice</p>
+        <div class="practice-actions">
+          <button type="button" class="practice-entry" data-link="practice.html?mode=free">
+            <span class="practice-entry-title">Free Throw</span>
+            <span class="practice-entry-sub">Today <b id="menuPracticeFree">0</b></span>
+          </button>
+          <button type="button" class="practice-entry" data-link="practice.html?mode=bull">
+            <span class="practice-entry-title">Bull</span>
+            <span class="practice-entry-sub">Today <b id="menuPracticeBull">0</b></span>
+          </button>
+        </div>
+      </section>
+
       <section class="utility-panel">
         <p class="section-label">Utility</p>
         <div class="utility-actions">
@@ -152,6 +167,7 @@
     <script src="js/ui/news.js" defer></script>
 
     <!-- 初期化（最後に読み込む） -->
+    <script src="js/practice/practice_stats.js" defer></script>
     <script src="js/init/main.js" defer></script>
   </body>
 </html>

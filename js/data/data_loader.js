@@ -592,6 +592,10 @@ async function initDataPage() {
   if (typeof initSessionsStorage === "function") {
     await initSessionsStorage()
   }
+  // 練習モードの記録（トップのカレンダー・Stats の Practice）
+  if (typeof initPracticeStorage === "function") {
+    await initPracticeStorage()
+  }
 
   currentPage = 1
 

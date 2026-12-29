@@ -136,6 +136,9 @@ async function saveBackupFile() {
   if (typeof initSessionsStorage === "function") {
     await initSessionsStorage()
   }
+  if (typeof initPracticeStorage === "function") {
+    await initPracticeStorage()
+  }
 
   const data = createBackupData()
   const fileName = getBackupFileName()

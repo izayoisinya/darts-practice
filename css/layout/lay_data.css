@@ -1532,7 +1532,8 @@ body.page-data.data-stats-view {
 }
 
 #heatmapCanvas,
-#z1HeatmapCanvas {
+#z1HeatmapCanvas,
+#practiceHeatmapCanvas {
   position: absolute;
   top: 0;
   left: 0;
@@ -3713,3 +3714,77 @@ body.page-data.phone.landscape #leftPanel {
   color: var(--text-muted);
   line-height: 1.2;
 }
+
+/* ===================================================== */
+/* Stats の Practice（data_practice.js）・トップの練習の記録 */
+/* ===================================================== */
+/* Practice は週・月・年の Period を出さない（ゲームの記録ではないため） */
+body.data-practice #periodTrendSection {
+  display: none !important;
+}
+
+.z1-dot.practice-inner { background: #ffd54f; }
+
+.practice-day-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.practice-day-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1c212c;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-day-row.head {
+  background: transparent;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* トップのカレンダー：練習モードで投げた日は下に緑の線 */
+.data-hub-cal-practice {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+
+.data-hub-cal-legend i.practice {
+  width: 12px;
+  height: 3px;
+  margin-left: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* トップの選んだ日の練習の記録 */
+.data-hub-practice-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--accent-rgb) / 0.85);
+}
+
+.data-hub-practice-row {
+  font-size: 13px;
+}
+
+.data-hub-practice-row b {
+  display: inline-block;
+  width: 42px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+

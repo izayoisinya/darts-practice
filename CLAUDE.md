@@ -37,6 +37,7 @@ countup.html    COUNT-UP ゲーム画面（Rounds / Input / Stats の 3 エリ�
 data.html       スコア記録データの表示（見出しは Data）。トップ → History（記録：全ゲームの一覧）/ Stats（分析：ゲームの種類ごと）
 settings.html   設定（入力形式: buttons / board、ブルモード: fat / double、ボードの大きさ: soft / steel、ボードの色: live / phoenix、表示エリアの表示/非表示、画面向き、ストレージ状況、バックアップと声かけの頻度）
 news.html       お知らせ
+practice.html   練習モード（?mode=free フリースロー / ?mode=bull ブル練。始める・終える操作なしで 1 投ごとに保存し、日付で区切る）
 sw.js           Service Worker（プリキャッシュ）
 manifest.json   PWA マニフェスト
 ```
@@ -48,7 +49,7 @@ manifest.json   PWA マニフェスト
 | core/ | state.js | グローバル変数・定数のみ（`TOTAL_ROUNDS`, `game`, `sessions`, `bullMode` など）。**関数は書かない** |
 | core/ | core.js | 全画面共通：`detectDevice()`, `refreshLayout()`, サイドメニューの中身（`renderSideMenu()`。メニューの項目は `SIDE_MENU_GROUPS` だけ直す。各 HTML には空の `#sideMenu` だけ置く） |
 | core/ | storage.js | 永続化のみ。**ビジネスロジックを入れない・他モジュールに依存しない** |
-| core/ | backup.js | バックアップの書き出し・読み込み（ゲーム記録と日別メモとセッティングの JSON 化・取り込み）。DOM 操作なし（UI は settings.js） |
+| core/ | backup.js | バックアップの書き出し・読み込み（ゲーム記録と日別メモとセッティングと練習モードの記録の JSON 化・取り込み）。DOM 操作なし（UI は settings.js） |
 | init/ | main.js | 初期化（`initApp()`）、イベント登録（`registerEvents()`）、SW 登録、メニュー画面のサマリー |
 | game/ | game_core.js | ゲーム共通ロジック（次ゲーム、Undo、終了判定、リセット）。UI 生成は含まない |
 | game/ | game_countup.js | COUNT-UP 固有ロジック（`initGame()`, `addDart()`）。UI 生成は含まない。01 もこの流れを使う |
@@ -66,6 +67,9 @@ manifest.json   PWA マニフェスト
 | data/ | data_cricket.js | Stats の画面のクリケットの成績の表示（MPR・クローズ率・推移・数字ごとのマーク）・クリケットの履歴カード |
 | data/ | data_period.js | 週・月・年の期間の計算（`getPeriodRange()`）と、Stats の Period（ゲームの種類ごとの期間ごとの平均の推移・前の期間との比較。`renderStatsPeriod()`） |
 | data/ | data_hub.js | データ画面のトップ（開いたときに最初に出す。全ゲームのまとめ・見る画面（History / Stats）の選択・練習した日のカレンダー・今週／今月／今年の練習量（Practice）と選んだ日のメモ（写真）・Bull / Triple の割合・ゲーム。各画面から「‹ Top」・端末の戻るで戻る。トップでは左上が「‹ Menu」） |
+| data/ | data_practice.js | Stats の Practice（ブル練の成績・日ごとの推移・最近の日、フリースローのヒートマップ。`renderPracticeData()`） |
+| practice/ | practice_stats.js | 練習モードの集計（`summarizeBullThrows()` / `summarizeFreeThrows()` など）。UI 生成は含まない。練習画面とデータ画面で使う |
+| practice/ | practice.js | 練習画面の UI（1 投の記録・取り消し・表示・Wake Lock）。ボード入力は `board_input.js` を使い、タップの結果を `onBoardHit()` で受け取る |
 | data/ | rating.js | PPD から DARTSLIVE / PHOENIX のレーティング目安を算出 |
 | ui/ | chart.js | ゲーム画面のグラフ描画のみ（計算は stats.js 側） |
 | ui/ | settings.js | 設定画面のロジック |
@@ -79,7 +83,7 @@ manifest.json   PWA マニフェスト
 - `base.css`（全体の基礎）、`theme.css`（色などのデザイン。CSS 変数 `--accent` など）
 - `layout/lay_*.css`：ゲーム画面の各エリア（core / header / round / input / stats）、クリケットだけで使うもの（cricket。`.cricket-only` / `.no-cricket`）、サイドメニュー（menu）、データ画面（data）
 - `responsive/phone.css` / `tablet.css` / `desktop.css`：端末別レイアウト
-- `menu.css`（メインメニュー）、`news.css`（お知らせ）
+- `menu.css`（メインメニュー）、`news.css`（お知らせ）、`layout/lay_practice.css`（練習画面）
 
 ## データ保存
 
@@ -92,6 +96,8 @@ manifest.json   PWA マニフェスト
 | `dartsSettings` | LocalStorage | 設定 |
 | `dartsDayNotesV2` | LocalStorage | 日別メモ（コメント・タグ・画像） |
 | `dartsGear` | LocalStorage | セッティング（登録したパーツ `parts` と日ごとのセッティング `days`。`gear.js`） |
+| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。1 投は `{ t, m, h, s, i, x?, y? }`。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
+| `dartsPracticeMode` / `dartsPracticeBullInput` | LocalStorage | 練習画面で最後に選んだモード・ブル練の入力（ボタン / ボード） |
 | `dartsDataGame` | LocalStorage | データ画面で最後に見ていたゲーム（`"countup"` / `"01"` / `"cricket"`） |
 | `dartsDataHubPeriod` | LocalStorage | データのトップの Practice で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |
 | `dartsStatsPeriod` | LocalStorage | Stats の Period で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |

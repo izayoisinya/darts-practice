@@ -402,11 +402,15 @@ function handleBoardTap(event) {
 
   // 表示範囲の外（四隅）も含め、ボードの外は Miss
   const hit = getBoardHit(pos.x, pos.y)
+  const boardTap = { x: +pos.x.toFixed(3), y: +pos.y.toFixed(3) }
+  const realPos = toRealBoardPosition(pos.x, pos.y)
 
-  addDart(hit.value, hit.multiplier, hit.special, {
-    x: +pos.x.toFixed(3),
-    y: +pos.y.toFixed(3)
-  }, toRealBoardPosition(pos.x, pos.y))
+  // 練習画面（practice.js）は onBoardHit() で受け取る。ゲーム画面は addDart()
+  if (typeof onBoardHit === "function") {
+    onBoardHit(hit, boardTap, realPos)
+  } else {
+    addDart(hit.value, hit.multiplier, hit.special, boardTap, realPos)
+  }
 
   showBoardLastHit(hit)
 }
@@ -427,6 +431,9 @@ function showBoardLastHit(hit) {
 
 // 今のラウンド（3 投目のあとは、次の 1 投目まで直前のラウンド）のタップ位置に印を付ける
 function getMarkerRound() {
+
+  // 練習画面は直前の 3 投（practice.js の getBoardMarkerDarts()）
+  if (typeof getBoardMarkerDarts === "function") return getBoardMarkerDarts()
 
   if (game.currentDart > 0) return game.rounds[game.currentRound] || []
   if (game.currentRound > 0) return game.rounds[game.currentRound - 1] || []

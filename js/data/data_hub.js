@@ -80,7 +80,7 @@ function renderDataHub() {
   const cards = [
     { mode: "history", ...DATA_HUB_VIEWS.history, count: `${sessions.length} games`, note: getDataHubTypeCounts(sessions) },
     // Stats は前回見ていたゲームから開く
-    { mode: "stats", ...DATA_HUB_VIEWS.stats, count: HISTORY_GAME_LABELS[statsType] }
+    { mode: "stats", ...DATA_HUB_VIEWS.stats, count: HISTORY_GAME_LABELS[statsType] || "Practice" }
   ]
 
   const headerStats = document.getElementById("dataHubHeaderStats")
@@ -211,6 +211,7 @@ function renderDataHubDay(all) {
       </div>
       ${renderDataHubDayNote(m, d)}
       ${renderDataHubDayGear(m, d)}
+      ${renderDataHubDayPractice()}
       ${renderDataHubDayRates(sessions)}
       <div id="dataHubDayList" class="data-hub-day-list"></div>
     </section>
@@ -239,6 +240,30 @@ function renderDataHubDayNote(m, d) {
       ${image}
       <div class="data-hub-day-note-body">${body}</div>
       <button type="button" class="group-note-edit-btn" data-hub-day-memo data-label="${m}/${d}">${has ? "Memo" : "+ Memo"}</button>
+    </div>
+  `
+}
+
+// 選んだ日の練習モードの記録（ブル練のブル率など。ゲームとは別。practice_stats.js）
+function renderDataHubDayPractice() {
+  if (typeof readPracticeDays !== "function") return ""
+  const throws = readPracticeDays()[dataHubSelectedDay] || []
+  if (!throws.length) return ""
+  const bull = summarizeBullThrows(throws.filter(t => t.m === "bull"))
+  const free = summarizeFreeThrows(throws.filter(t => t.m === "free"))
+  const rows = []
+  if (bull.total) {
+    rows.push(`<span class="data-hub-practice-row"><b>Bull</b>${bull.total} 投 · ブル率 ${bull.bullRate.toFixed(1)}% · In / Bull ${bull.innerOfBull.toFixed(1)}% · Best ${bull.bestStreak} 連続</span>`)
+  }
+  if (free.total) {
+    rows.push(`<span class="data-hub-practice-row"><b>Free</b>${free.total} 投 · ブル ${free.bulls} · インブル ${free.inner}</span>`)
+  }
+  return `
+    <div class="data-hub-day-note data-hub-day-practice">
+      <div class="data-hub-day-note-body">
+        <span class="data-hub-practice-title">Practice</span>
+        ${rows.join("")}
+      </div>
     </div>
   `
 }
@@ -361,6 +386,8 @@ function renderDataHubCalendar(sessions) {
   })
   const days = Object.keys(counts).length
   const games = Object.values(counts).reduce((a, b) => a + b, 0)
+  // 練習モード（practice.html）の投げがある日
+  const practiceDays = typeof readPracticeDays === "function" ? readPracticeDays() : {}
 
   const today = new Date()
   const isThisMonth = today.getFullYear() === year && today.getMonth() === month
@@ -383,11 +410,15 @@ function renderDataHubCalendar(sessions) {
     const note = notes[key]
     if (note && (note.comment || (note.tags || []).length)) cls.push("has-note")
     if (note && note.imageData) cls.push("has-photo")
+    // 練習モードで投げた日は下に緑の線（ゲームがなくても押せる）
+    const practiced = !!(practiceDays[key] && practiceDays[key].length)
+    if (practiced) cls.push("has-practice")
     const inner = `<span class="data-hub-cal-num">${d}</span>` +
-      `${count ? `<span class="data-hub-cal-count">${count}</span>` : ""}`
+      `${count ? `<span class="data-hub-cal-count">${count}</span>` : ""}` +
+      `${practiced ? '<span class="data-hub-cal-practice"></span>' : ""}`
     // 練習した日は押すとその日のゲームを出す。今日はまだ投げていなくても押せる（練習の前にセッティングやメモを入れられるように）
     const isToday = isThisMonth && today.getDate() === d
-    cells += count || isToday
+    cells += count || practiced || isToday
       ? `<button type="button" class="${cls.join(" ")}" data-hub-day="${key}" aria-label="${month + 1}/${d} ${count} games">${inner}</button>`
       : `<span class="${cls.join(" ")}">${inner}</span>`
   }
@@ -404,7 +435,7 @@ function renderDataHubCalendar(sessions) {
       </div>
       <div class="data-hub-cal-grid">${cells}</div>
       <div class="data-hub-cal-foot">
-        <span class="data-hub-cal-legend"><i class="note"></i>Memo<i class="photo"></i>Photo</span>
+        <span class="data-hub-cal-legend"><i class="note"></i>Memo<i class="photo"></i>Photo<i class="practice"></i>Practice</span>
         <p class="data-hub-cal-sum">${days} days · ${games} games</p>
       </div>
     </section>

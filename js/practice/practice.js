@@ -21,8 +21,8 @@ const PRACTICE_RECENT_COUNT = 12
 const PRACTICE_TARGET_ROUND = 3
 
 let practiceMode = "bull"
-// ブル練・ターゲット練習の入力（"button" ボタン〔初期値〕 / "board" ボード）。フリースローはいつもボード
-let practiceBullInput = "button"
+// ブル練・ターゲット練習の入力（"board" ボード〔初期値〕 / "button" ボタン）。フリースローはいつもボード
+let practiceBullInput = "board"
 // ターゲット練習の設定
 //   preset："cricket" クリケットナンバー / "number" 好きな数字
 //   order：クリケットの "fixed" 固定 / "seq" 順送り（20→15→ブル）/ "random" ランダム
@@ -46,7 +46,7 @@ function readPracticePrefs() {
   let saved = ""
   try { saved = localStorage.getItem(PRACTICE_MODE_KEY) || "" } catch {}
   practiceMode = PRACTICE_MODE_LABELS[param] ? param : PRACTICE_MODE_LABELS[saved] ? saved : "bull"
-  try { practiceBullInput = localStorage.getItem(PRACTICE_BULL_INPUT_KEY) === "board" ? "board" : "button" } catch {}
+  try { practiceBullInput = localStorage.getItem(PRACTICE_BULL_INPUT_KEY) === "button" ? "button" : "board" } catch {}
   try {
     const target = JSON.parse(localStorage.getItem(PRACTICE_TARGET_KEY)) || {}
     practiceTarget = normalizePracticeTarget({ ...practiceTarget, ...target })
@@ -216,6 +216,8 @@ function afterCheckoutThrow(before) {
     showPracticeToast(last && last.bust ? "BUST" : "NO OUT")
   } else if (state.qi > before.qi) {
     ensureCheckoutQuestion(state)
+    // 上がったら、その問題の投げはもう戻せない（成功を取り消せないように）。失敗は入力ミスの救済に戻せる
+    if (last && last.ok) resetPracticeUndoRound()
     showPracticeToast(last && last.ok
       ? `OUT!  ${state.streak}${(practiceCheckout.run.lives || 1) > 1 ? " 問目" : " 連続"}`
       : `${last && last.bust ? "BUST" : "NO OUT"}  ライフ残り ${state.livesLeft}`)

@@ -33,6 +33,10 @@ let practiceTargetRoundCount = 0
 // 上がり目チャレンジ：アウト方式・ヒントの ON / OFF・今の挑戦（id・アウト方式・出題の並び・ヒントを出した問題）
 //   挑戦の途中で閉じても、開き直すと続きから（LocalStorage に残す）
 let practiceCheckout = { out: "master", hint: false, lives: 1, run: null }
+// Undo で戻せるのは今投げているラウンド（3 投）だけ。そのラウンドの投げの時刻と、ラウンドの見分け
+//   （モード・ターゲット・上がり目チャレンジの問題）。保存しない（開き直したら戻せない）
+const PRACTICE_UNDO_ROUND = 3
+let practiceUndoRound = { key: "", times: [] }
 // ボードで入れた投げの、描いたボードの上のタップ位置（印を付けるため。保存はしない。キーは時刻）
 const practiceBoardTaps = {}
 let practiceWakeLock = null
@@ -125,6 +129,7 @@ function getCheckoutState() {
 function startCheckoutRun() {
   const out = practiceCheckout.out
   practiceCheckout.run = { id: Date.now(), out, lives: practiceCheckout.lives, questions: [pickCheckoutQuestion(0, out, bullMode)], hints: [] }
+  resetPracticeUndoRound()
   savePracticeCheckout()
 }
 
@@ -196,6 +201,7 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
 
   throws.push(record)
   writePracticeDay(day, throws)
+  notePracticeUndoRound(record)
   if (practiceMode === "target") advancePracticeTarget()
   if (checkoutBefore) afterCheckoutThrow(checkoutBefore)
   requestPracticeWakeLock()
@@ -237,39 +243,66 @@ function advancePracticeTarget() {
 }
 
 // 今日のこのモードの、最後の 1 投を消す（何回でも戻せる）。上がり目チャレンジは今の挑戦の最後の 1 投
+// 投げがどのラウンドか（ターゲットや問題が変わったら別のラウンド）
+function getPracticeUndoKey(record) {
+  if (record.m === "checkout") return `checkout:${record.ru}:${record.qi}`
+  if (record.m === "target") return `target:${record.tg}:${record.rg}`
+  return record.m
+}
+
+// 投げを今のラウンドに足す（3 投を超えた・ラウンドが変わったら新しいラウンド）
+function notePracticeUndoRound(record) {
+  const key = getPracticeUndoKey(record)
+  if (practiceUndoRound.key !== key || practiceUndoRound.times.length >= PRACTICE_UNDO_ROUND) {
+    practiceUndoRound = { key, times: [] }
+  }
+  practiceUndoRound.times.push(record.t)
+}
+
+function resetPracticeUndoRound() {
+  practiceUndoRound = { key: "", times: [] }
+}
+
+// 今のラウンドで、まだ戻せる最後の投げ（無ければ null）
+function getPracticeUndoTarget() {
+  const time = practiceUndoRound.times[practiceUndoRound.times.length - 1]
+  if (time === undefined) return null
+  const day = getPracticeDayKey(time)
+  const throws = readPracticeDays()[day] || []
+  const index = throws.findIndex(t => t.t === time && t.m === practiceMode)
+  return index >= 0 ? { day, throws, index } : null
+}
+
 function undoPracticeThrow() {
+  const found = getPracticeUndoTarget()
+  if (!found) return
+  practiceUndoRound.times.pop()
   if (practiceMode === "checkout") {
-    const last = getCheckoutRunThrows().pop()
-    if (!last) return
-    const day = getPracticeDayKey(last.t)
-    writePracticeDay(day, (readPracticeDays()[day] || []).filter(t => t.t !== last.t))
+    const last = found.throws[found.index]
+    writePracticeDay(found.day, found.throws.filter(t => t.t !== last.t))
     delete practiceBoardTaps[last.t]
     showPracticeToast(`Undo  ${formatPracticeHit(last.h)}`)
     renderPractice()
     return
   }
-  const day = getPracticeDayKey(Date.now())
-  const throws = (readPracticeDays()[day] || []).slice()
-  for (let i = throws.length - 1; i >= 0; i--) {
-    if (throws[i].m !== practiceMode) continue
-    const removed = throws.splice(i, 1)[0]
-    delete practiceBoardTaps[removed.t]
-    writePracticeDay(day, throws)
-    // 順送り・ランダムで数字が変わった直後なら、消した投げの数字に戻す
-    if (practiceMode === "target" && practiceTarget.preset === "cricket" && practiceTarget.order !== "fixed") {
-      if (practiceTargetRoundCount > 0) {
-        practiceTargetRoundCount--
-      } else if (PRACTICE_CRICKET_TARGETS.includes(Number(removed.tg))) {
-        practiceTarget.cricket = Number(removed.tg)
-        practiceTargetRoundCount = PRACTICE_TARGET_ROUND - 1
-        savePracticeTarget()
-        updatePracticeBoardTarget()
-      }
+  const day = found.day
+  const throws = found.throws.slice()
+  const removed = throws.splice(found.index, 1)[0]
+  delete practiceBoardTaps[removed.t]
+  writePracticeDay(day, throws)
+  // 順送り・ランダムで数字が変わった直後なら、消した投げの数字に戻す
+  if (practiceMode === "target" && practiceTarget.preset === "cricket" && practiceTarget.order !== "fixed") {
+    if (practiceTargetRoundCount > 0) {
+      practiceTargetRoundCount--
+    } else if (PRACTICE_CRICKET_TARGETS.includes(Number(removed.tg))) {
+      practiceTarget.cricket = Number(removed.tg)
+      practiceTargetRoundCount = PRACTICE_TARGET_ROUND - 1
+      savePracticeTarget()
+      updatePracticeBoardTarget()
     }
-    showPracticeToast(`Undo  ${formatPracticeHit(removed.h)}`)
-    renderPractice()
-    return
   }
+  showPracticeToast(`Undo  ${formatPracticeHit(removed.h)}`)
+  renderPractice()
 }
 
 // ボード入力（board_input.js の handleBoardTap() が呼ぶ）
@@ -349,7 +382,7 @@ function renderPractice() {
     document.getElementById("practiceRecent").innerHTML = results.length
       ? results.map(r => `<span class="practice-chip ${r.ok ? "bull" : "miss"}">${r.q} ${r.ok ? "✓" : "✗"}</span>`).join("")
       : '<span class="practice-empty">上がると、ここに問題ごとの結果が出ます</span>'
-    document.getElementById("practiceUndo").disabled = !getCheckoutRunThrows().length
+    document.getElementById("practiceUndo").disabled = !getPracticeUndoTarget()
     if (typeof renderBoardMarkers === "function") renderBoardMarkers()
     return
   }
@@ -362,7 +395,7 @@ function renderPractice() {
     }).join("")
     : '<span class="practice-empty">投げると、ここに直前の投げが出ます（1 投ごとに自動で保存）</span>'
 
-  document.getElementById("practiceUndo").disabled = !throws.length
+  document.getElementById("practiceUndo").disabled = !getPracticeUndoTarget()
 
   if (typeof renderBoardMarkers === "function" && getPracticeInput() === "board") renderBoardMarkers()
 }
@@ -601,6 +634,7 @@ async function requestPracticeWakeLock() {
 function setPracticeMode(mode) {
   if (!PRACTICE_MODE_LABELS[mode]) return
   practiceMode = mode
+  resetPracticeUndoRound()
   try { localStorage.setItem(PRACTICE_MODE_KEY, mode) } catch {}
   // ホーム画面のショートカットや再読み込みで同じモードを開けるよう、アドレスも合わせる
   history.replaceState(null, "", `practice.html?mode=${mode}`)
@@ -612,6 +646,7 @@ function setPracticeMode(mode) {
 function changePracticeTarget(change) {
   practiceTarget = normalizePracticeTarget({ ...practiceTarget, ...change })
   practiceTargetRoundCount = 0
+  resetPracticeUndoRound()
   savePracticeTarget()
   updatePracticeBoardTarget()
   renderPractice()

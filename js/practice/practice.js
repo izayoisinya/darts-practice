@@ -7,7 +7,8 @@
 //   ターゲット練習（?mode=target）：クリケットナンバー（固定・順送り・ランダム）か好きな数字（リングの指定つき）を狙う。
 //     入力は トリプル / ダブル / シングル / 外れ のボタンか、ボード
 //   上がり目チャレンジ（?mode=checkout）：出題された残り点数を 3 投以内に上がれたら次へ。何回続けて上がれるか（計算は practice_checkout.js）。
-//     入力はボード。アウト方式は初期値 Master Out（Open / Double にも変えられる）。上がり方のヒントは ON / OFF
+//     入力はボード。アウト方式は初期値 Master Out（Open / Double にも変えられる）。上がり方のヒントは ON / OFF。
+//     ルールは Sudden（1 回の失敗で終わり）か 3 Lives（3 回まで失敗できる）
 // 記録の保存は storage.js の writePracticeDay()、集計は practice_stats.js。
 // 練習中は画面が消えないよう Wake Lock を使う（使えないブラウザでは何もしない）
 
@@ -31,7 +32,7 @@ let practiceTarget = { preset: "cricket", order: "fixed", cricket: 20, number: 2
 let practiceTargetRoundCount = 0
 // 上がり目チャレンジ：アウト方式・ヒントの ON / OFF・今の挑戦（id・アウト方式・出題の並び・ヒントを出した問題）
 //   挑戦の途中で閉じても、開き直すと続きから（LocalStorage に残す）
-let practiceCheckout = { out: "master", hint: false, run: null }
+let practiceCheckout = { out: "master", hint: false, lives: 1, run: null }
 // ボードで入れた投げの、描いたボードの上のタップ位置（印を付けるため。保存はしない。キーは時刻）
 const practiceBoardTaps = {}
 let practiceWakeLock = null
@@ -51,6 +52,7 @@ function readPracticePrefs() {
     practiceCheckout = {
       out: CHECKOUT_OUTS.includes(checkout.out) ? checkout.out : "master",
       hint: checkout.hint === true,
+      lives: CHECKOUT_LIVES.includes(Number(checkout.lives)) ? Number(checkout.lives) : 1,
       run: checkout.run && Array.isArray(checkout.run.questions) && checkout.run.questions.length ? checkout.run : null
     }
   } catch {}
@@ -116,17 +118,17 @@ function getCheckoutRunThrows() {
 
 function getCheckoutState() {
   const run = practiceCheckout.run
-  return run ? computeCheckoutRun(getCheckoutRunThrows(), run.questions, run.out) : null
+  return run ? computeCheckoutRun(getCheckoutRunThrows(), run.questions, run.out, run.lives || 1) : null
 }
 
 // 新しい挑戦（最初の問題を出す）
 function startCheckoutRun() {
   const out = practiceCheckout.out
-  practiceCheckout.run = { id: Date.now(), out, questions: [pickCheckoutQuestion(0, out, bullMode)], hints: [] }
+  practiceCheckout.run = { id: Date.now(), out, lives: practiceCheckout.lives, questions: [pickCheckoutQuestion(0, out, bullMode)], hints: [] }
   savePracticeCheckout()
 }
 
-// 上がったら次の問題を用意する（直前の 6 問と同じ数字は避ける）
+// 次の問題を用意する（上がったとき・ライフ制で失敗したとき。直前の 6 問と同じ数字は避ける。段は上がった数で決まる）
 function ensureCheckoutQuestion(state) {
   const run = practiceCheckout.run
   if (run.questions[state.qi] !== undefined) return
@@ -142,13 +144,13 @@ function markCheckoutHint(state) {
   savePracticeCheckout()
 }
 
-// アウト方式を変える（挑戦の途中なら確かめて、新しい挑戦にする）
-function changeCheckoutOut(out) {
-  if (out === practiceCheckout.out) return
+// アウト方式・ルールを変える（挑戦の途中なら確かめて、新しい挑戦にする）
+function changeCheckoutRule(change) {
+  if (Object.keys(change).every(key => practiceCheckout[key] === change[key])) return
   const state = getCheckoutState()
-  if (state && !state.failed && (state.streak > 0 || state.darts > 0) &&
-    !confirm("アウト方式を変えると、今の挑戦は終わりにして新しく始めます。よろしいですか？")) return
-  practiceCheckout.out = out
+  if (state && !state.failed && (state.results.length > 0 || state.darts > 0) &&
+    !confirm(`${change.out ? "アウト方式" : "ルール"}を変えると、今の挑戦は終わりにして新しく始めます。よろしいですか？`)) return
+  Object.assign(practiceCheckout, change)
   startCheckoutRun()
   renderPracticeInput()
   renderPractice()
@@ -188,6 +190,7 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
     record.r = checkoutBefore.remaining
     record.o = run.out
     record.hn = run.hints[checkoutBefore.qi] ? 1 : 0
+    record.lv = run.lives || 1
   }
   if (boardTap) practiceBoardTaps[t] = boardTap
 
@@ -199,15 +202,17 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
   renderPractice()
 }
 
-// 上がったら次の問題、終わったら結果
+// 上がったら次の問題、ライフ制で失敗したらライフを減らして次の問題、終わったら結果
 function afterCheckoutThrow(before) {
   const state = getCheckoutState()
+  const last = state.results[state.results.length - 1]
   if (state.failed) {
-    const last = state.results[state.results.length - 1]
     showPracticeToast(last && last.bust ? "BUST" : "NO OUT")
   } else if (state.qi > before.qi) {
     ensureCheckoutQuestion(state)
-    showPracticeToast(`OUT!  ${state.streak} 連続`)
+    showPracticeToast(last && last.ok
+      ? `OUT!  ${state.streak}${(practiceCheckout.run.lives || 1) > 1 ? " 問目" : " 連続"}`
+      : `${last && last.bust ? "BUST" : "NO OUT"}  ライフ残り ${state.livesLeft}`)
   }
 }
 
@@ -415,7 +420,9 @@ function renderCheckoutPractice() {
 
   const runs = summarizeCheckoutRuns(getPracticeThrows("checkout"))
   const hintRun = !!run.hints.some(Boolean)
-  const best = getCheckoutBest(runs.filter(r => r.ru !== run.id), run.out, hintRun)
+  const lives = run.lives || 1
+  const best = getCheckoutBest(runs.filter(r => r.ru !== run.id), run.out, hintRun, lives)
+  // Sudden は「連続」、ライフ制は「上がった数」
   const tab = (attr, value, label, current) =>
     `<button type="button" data-${attr}="${value}" class="${current ? "active" : ""}" aria-pressed="${current}">${label}</button>`
 
@@ -423,16 +430,23 @@ function renderCheckoutPractice() {
     <span class="practice-tabs small" role="group" aria-label="アウト方式">
       ${CHECKOUT_OUTS.map(out => tab("checkout-out", out, CHECKOUT_OUT_LABELS[out].replace(" Out", ""), practiceCheckout.out === out)).join("")}
     </span>
+    <span class="practice-tabs small" role="group" aria-label="ルール">
+      ${CHECKOUT_LIVES.map(n => tab("checkout-lives", n, CHECKOUT_LIVES_LABELS[n], practiceCheckout.lives === n)).join("")}
+    </span>
     <span class="practice-tabs small" role="group" aria-label="ヒント">
       ${tab("checkout-hint", "off", "Hint Off", !practiceCheckout.hint)}
       ${tab("checkout-hint", "on", "Hint On", practiceCheckout.hint)}
     </span>
   `
 
+  const hearts = Array.from({ length: lives }, (_, i) => i < state.livesLeft ? "♥" : "♡").join("")
   document.getElementById("practiceStats").innerHTML = [
-    practiceStatHtml("Streak", state.streak, "連続で上がった数", true),
-    practiceStatHtml("Best", Math.max(best, state.streak), `${CHECKOUT_OUT_LABELS[run.out]}${hintRun ? " · ヒントあり" : ""}`, true),
-    practiceStatHtml("Stage", getCheckoutStage(state.streak), `${CHECKOUT_STAGE_STEP} 回ごとに難しく`)
+    lives > 1
+      ? practiceStatHtml("Cleared", state.streak, "上がった数", true)
+      : practiceStatHtml("Streak", state.streak, "連続で上がった数", true),
+    practiceStatHtml("Best", Math.max(best, state.streak), `${CHECKOUT_OUT_LABELS[run.out]} · ${CHECKOUT_LIVES_LABELS[lives]}${hintRun ? " · ヒントあり" : ""}`, true),
+    practiceStatHtml("Stage", getCheckoutStage(state.streak), `${CHECKOUT_STAGE_STEP} 問ごとに難しく`),
+    lives > 1 ? `<div class="practice-stat"><span class="practice-stat-label">Lives</span><span class="practice-stat-value practice-hearts">${hearts}</span><span class="practice-stat-sub">失敗できる残り ${state.livesLeft}</span></div>` : ""
   ].join("")
 
   const label = document.getElementById("practiceCheckoutLabel")
@@ -444,8 +458,8 @@ function renderCheckoutPractice() {
     result.hidden = false
     result.innerHTML = `
       <span class="practice-checkout-result-title ${last && last.bust ? "bust" : ""}">${last && last.bust ? "BUST" : "NO OUT"}</span>
-      <span class="practice-checkout-result-q">${last ? `${last.q} を上がれませんでした` : ""}</span>
-      <strong>${state.streak} <small>連続</small></strong>
+      <span class="practice-checkout-result-q">${last ? `${last.q} を上がれませんでした` : ""}${lives > 1 ? `（${lives} 回目の失敗）` : ""}</span>
+      <strong>${state.streak} <small>${lives > 1 ? "問クリア" : "連続"}</small></strong>
       <span class="practice-checkout-result-best">${isBest ? "新記録！" : `Best ${best}`}</span>
       <button type="button" class="practice-checkout-retry" data-checkout-retry>もう一度</button>
     `
@@ -633,7 +647,8 @@ async function initPracticePage() {
   document.getElementById("practiceCheckoutPicker").addEventListener("click", e => {
     const btn = e.target instanceof Element ? e.target.closest("button") : null
     if (!btn) return
-    if (btn.dataset.checkoutOut) changeCheckoutOut(btn.dataset.checkoutOut)
+    if (btn.dataset.checkoutOut) changeCheckoutRule({ out: btn.dataset.checkoutOut })
+    if (btn.dataset.checkoutLives) changeCheckoutRule({ lives: Number(btn.dataset.checkoutLives) })
     if (btn.dataset.checkoutHint) {
       practiceCheckout.hint = btn.dataset.checkoutHint === "on"
       savePracticeCheckout()

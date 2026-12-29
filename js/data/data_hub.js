@@ -261,7 +261,7 @@ function renderDataHubDayPractice() {
   const checkoutThrows = throws.filter(t => t.m === "checkout")
   if (checkoutThrows.length && typeof summarizeCheckoutRuns === "function") {
     const runs = summarizeCheckoutRuns(checkoutThrows)
-    rows.push(`<span class="data-hub-practice-row"><b>Checkout</b>${checkoutThrows.length} 投 · ${runs.length} 回挑戦 · 最高 ${Math.max(...runs.map(run => run.streak))} 連続</span>`)
+    rows.push(`<span class="data-hub-practice-row"><b>Checkout</b>${checkoutThrows.length} 投 · ${runs.length} 回挑戦 · 最高 ${Math.max(...runs.map(run => run.streak))} 問</span>`)
   }
   const targetThrows = throws.filter(t => t.m === "target")
   if (targetThrows.length) {

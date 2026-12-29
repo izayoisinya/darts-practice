@@ -655,3 +655,9 @@ body:not(.practice-checkout) .practice-checkout-result {
   cursor: pointer;
 }
 
+/* 上がり目チャレンジのライフ（♥） */
+.practice-hearts {
+  color: #ff6b8a;
+  letter-spacing: 2px;
+}
+

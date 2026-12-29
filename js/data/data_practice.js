@@ -113,9 +113,15 @@ function renderPracticeData() {
 function renderPracticeCheckoutSection(throws) {
   const runs = summarizeCheckoutRuns(throws)
   const outs = CHECKOUT_OUTS.filter(out => runs.some(run => run.out === out))
-  // 問題ごとの結果（何問目かから、その時の段が分かる。前の問題は全部上がっているので）
+  // 問題ごとの結果（段はその問題の前までに上がった数で決まる）
   const results = []
-  runs.forEach(run => run.results.forEach((r, i) => results.push({ ...r, out: run.out, stage: getCheckoutStage(i) })))
+  runs.forEach(run => {
+    let cleared = 0
+    run.results.forEach(r => {
+      results.push({ ...r, out: run.out, stage: getCheckoutStage(cleared) })
+      if (r.ok) cleared++
+    })
+  })
 
   const stages = [1, 2, 3, 4, 5].map(stage => {
     const list = results.filter(r => r.stage === stage)
@@ -137,20 +143,22 @@ function renderPracticeCheckoutSection(throws) {
     <section class="data-summary-section">
       <h3 class="data-section-title">Checkout Challenge</h3>
       <div class="practice-day-table">
-        <div class="practice-day-row head"><span>Out</span><span>Best</span><span>Best（Hint）</span><span>Runs</span></div>
-        ${outs.map(out => {
-          const list = runs.filter(run => run.out === out)
-          return `
-            <div class="practice-day-row">
-              <span>${CHECKOUT_OUT_LABELS[out].replace(" Out", "")}</span>
-              <span>${getCheckoutBest(runs, out, false)}</span>
-              <span>${list.some(run => run.hint) ? getCheckoutBest(runs, out, true) : "-"}</span>
-              <span>${list.length}</span>
-            </div>
-          `
-        }).join("")}
+        <div class="practice-day-row head"><span>Out · Rule</span><span>Best</span><span>Best（Hint）</span><span>Runs</span></div>
+        ${outs.reduce((rows, out) => rows.concat(CHECKOUT_LIVES
+          .filter(lives => runs.some(run => run.out === out && run.lives === lives))
+          .map(lives => {
+            const list = runs.filter(run => run.out === out && run.lives === lives)
+            return `
+              <div class="practice-day-row">
+                <span>${CHECKOUT_OUT_LABELS[out].replace(" Out", "")} · ${CHECKOUT_LIVES_LABELS[lives]}</span>
+                <span>${getCheckoutBest(runs, out, false, lives)}</span>
+                <span>${list.some(run => run.hint) ? getCheckoutBest(runs, out, true, lives) : "-"}</span>
+                <span>${list.length}</span>
+              </div>
+            `
+          })), []).join("")}
       </div>
-      <p class="z1-note">Best は何回続けて上がれたか（1 度でもヒントを出した挑戦は Best（Hint）に分けています）。</p>
+      <p class="z1-note">Best は上がった問題の数（Sudden は何回続けて上がれたか、3 Lives は 3 回失敗するまでに何問上がれたか）。1 度でもヒントを出した挑戦は Best（Hint）に分けています。</p>
     </section>
     <section class="data-summary-section">
       <h3 class="data-section-title">Checkout by Stage</h3>

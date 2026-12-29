@@ -2,18 +2,22 @@
 // ===== 上がり目チャレンジの計算 ====
 // ===============================
 // 練習画面（practice.js）の上がり目チャレンジ（?mode=checkout）とデータ画面で使う。画面の操作は含まない。
-//   出題された残り点数を 3 投以内に上がれたら次の数字へ。何回続けて上がれるかを競う。3 投で上がれない・バストで終わり
+//   出題された残り点数を 3 投以内に上がれたら次の数字へ。何問上がれるかを競う。3 投で上がれない・バストで失敗
+//   ルール：Sudden（1 回の失敗で終わり。何回続けて上がれるか）/ 3 Lives（3 回まで失敗でき、失敗しても次の数字へ。何問上がれるか）
 //   上がり・バストの決まりは 01（game_01.js の isZeroOneBust()）と同じ：
 //     Double Out はダブル（FAT のブル 50 も）、Master Out はダブルかトリプル、Open Out は何でも。Double / Master は残り 1 もバスト
 //   出題は連続成功 5 回ごとに 1 段上がり、範囲が広がる。段の中では、上がり方が少ない・1 本目を外すと上がりにくい数字を
 //   段が上がるほど多めに混ぜる。上がれない数字（Double Out の 159・162 など）は出さない
 // 1 投の記録（storage.js の練習の記録）：m "checkout" に ru（挑戦の id）・qi（何問目）・q（出題）・r（その投げの前の残り）・
-//   o（アウト方式）・hn（その問題でヒントを出していたか 1/0）を足す。結果（成功・失敗・連続回数）は記録から計算する
+//   o（アウト方式）・hn（その問題でヒントを出していたか 1/0）・lv（ライフの数。Sudden は 1）を足す。結果（成功・失敗・上がった数）は記録から計算する
 
 const CHECKOUT_OUTS = ["open", "master", "double"]
 const CHECKOUT_OUT_LABELS = { open: "Open Out", master: "Master Out", double: "Double Out" }
 const CHECKOUT_DARTS_PER_QUESTION = 3
 const CHECKOUT_STAGE_STEP = 5
+// ルール（ライフの数）。1 は Sudden（1 回の失敗で終わり）
+const CHECKOUT_LIVES = [1, 3]
+const CHECKOUT_LIVES_LABELS = { 1: "Sudden", 3: "3 Lives" }
 
 // 段ごとの出題の範囲（段 1 は 1 本で上がれる数字だけ。段 2 以降は点数の範囲）
 const CHECKOUT_STAGE_RANGES = {
@@ -198,13 +202,30 @@ function pickCheckoutQuestion(streak, out, bull = "fat", recent = [], random = M
 // ===== 結果の計算 ================
 // ===============================
 // 1 回の挑戦の投げ（時刻順）と出題の並びから、今の状態を出す
-//   { qi 今の問題の番号, question, remaining, darts（今の問題で投げた本数）, streak（上がれた問題の数）, failed, results: [ { q, ok } ] }
-function computeCheckoutRun(throws, questions, out) {
+//   { qi 今の問題の番号, question, remaining, darts（今の問題で投げた本数）, streak（上がれた問題の数）,
+//     livesLeft（残りのライフ）, failed（終わったか）, results: [ { q, ok, bust } ] }
+//   lives が 2 以上なら、失敗してもライフが残っていれば次の問題へ進む
+function computeCheckoutRun(throws, questions, out, lives = 1) {
   const results = []
   let qi = 0
   let remaining = questions[0]
   let darts = 0
+  let livesLeft = lives
   let failed = false
+
+  const finishQuestion = result => {
+    results.push({ q: questions[qi], ...result })
+    if (!result.ok) {
+      livesLeft--
+      if (livesLeft <= 0) {
+        failed = true
+        return
+      }
+    }
+    qi++
+    remaining = questions[qi]
+    darts = 0
+  }
 
   throws.forEach(t => {
     if (failed || t.qi !== qi) return
@@ -212,22 +233,15 @@ function computeCheckoutRun(throws, questions, out) {
     const mult = getCheckoutDartMult(t)
     const next = remaining - (Number(t.s) || 0)
     if (isCheckoutBust(next, mult, out)) {
-      results.push({ q: questions[qi], ok: false, bust: true })
-      failed = true
+      finishQuestion({ ok: false, bust: true })
       return
     }
     remaining = next
     if (remaining === 0) {
-      results.push({ q: questions[qi], ok: true })
-      qi++
-      remaining = questions[qi]
-      darts = 0
+      finishQuestion({ ok: true })
       return
     }
-    if (darts >= CHECKOUT_DARTS_PER_QUESTION) {
-      results.push({ q: questions[qi], ok: false })
-      failed = true
-    }
+    if (darts >= CHECKOUT_DARTS_PER_QUESTION) finishQuestion({ ok: false })
   })
 
   return {
@@ -236,13 +250,14 @@ function computeCheckoutRun(throws, questions, out) {
     remaining,
     darts,
     streak: results.filter(r => r.ok).length,
+    livesLeft,
     failed,
     results
   }
 }
 
 // 記録の投げから、挑戦ごとの結果を出す（出題の並びは記録の q から作り直す）
-//   [ { ru, out, hint（1 度でもヒントを出していたか）, streak, failed, results, time } ]（新しい順）
+//   [ { ru, out, lives, hint（1 度でもヒントを出していたか）, streak, failed, results, time } ]（新しい順）
 function summarizeCheckoutRuns(throws) {
   const groups = {}
   throws.forEach(t => {
@@ -253,12 +268,14 @@ function summarizeCheckoutRuns(throws) {
     .map(ru => {
       const list = groups[ru].slice().sort((a, b) => a.t - b.t)
       const out = list[0].o || "master"
+      const lives = CHECKOUT_LIVES.includes(Number(list[0].lv)) ? Number(list[0].lv) : 1
       const questions = []
       list.forEach(t => { questions[t.qi] = t.q })
-      const run = computeCheckoutRun(list, questions, out)
+      const run = computeCheckoutRun(list, questions, out, lives)
       return {
         ru: Number(ru),
         out,
+        lives,
         hint: list.some(t => t.hn),
         streak: run.streak,
         failed: run.failed,
@@ -269,9 +286,9 @@ function summarizeCheckoutRuns(throws) {
     .sort((a, b) => b.time - a.time)
 }
 
-// 最高連続回数（アウト方式・ヒントあり／なしごと）
-function getCheckoutBest(runs, out, hint) {
+// 最高記録（上がった問題の数。アウト方式・ルール・ヒントあり／なしごと）
+function getCheckoutBest(runs, out, hint, lives = 1) {
   return runs
-    .filter(run => run.out === out && !!run.hint === !!hint)
+    .filter(run => run.out === out && run.lives === lives && !!run.hint === !!hint)
     .reduce((best, run) => Math.max(best, run.streak), 0)
 }

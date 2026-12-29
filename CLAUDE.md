@@ -97,8 +97,8 @@ manifest.json   PWA マニフェスト
 | `dartsSettings` | LocalStorage | 設定 |
 | `dartsDayNotesV2` | LocalStorage | 日別メモ（コメント・タグ・画像） |
 | `dartsGear` | LocalStorage | セッティング（登録したパーツ `parts` と日ごとのセッティング `days`。`gear.js`） |
-| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。1 投は `{ t, m, h, s, i, x?, y?, tg?, rg?, ru?, qi?, q?, r?, o?, hn? }`。tg・rg はターゲット練習の狙い、ru 以降は上がり目チャレンジ（挑戦・問題・残り・アウト方式・ヒント）。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
-| `dartsPracticeMode` / `dartsPracticeBullInput` / `dartsPracticeTarget` / `dartsPracticeCheckout` | LocalStorage | 練習画面で最後に選んだモード・ブル練とターゲット練習の入力（ボタン / ボード）・ターゲット練習の設定・上がり目チャレンジの設定と今の挑戦 |
+| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。1 投は `{ t, m, h, s, i, x?, y?, tg?, rg?, ru?, qi?, q?, r?, o?, hn?, lv? }`。tg・rg はターゲット練習の狙い、ru 以降は上がり目チャレンジ（挑戦・問題・残り・アウト方式・ヒント・ライフの数）。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
+| `dartsPracticeMode` / `dartsPracticeBullInput` / `dartsPracticeTarget` / `dartsPracticeCheckout` | LocalStorage | 練習画面で最後に選んだモード・ブル練とターゲット練習の入力（ボタン / ボード）・ターゲット練習の設定・上がり目チャレンジの設定（アウト方式・ヒント・ライフ）と今の挑戦 |
 | `dartsDataGame` | LocalStorage | データ画面で最後に見ていたゲーム（`"countup"` / `"01"` / `"cricket"`） |
 | `dartsDataHubPeriod` | LocalStorage | データのトップの Practice で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |
 | `dartsStatsPeriod` | LocalStorage | Stats の Period で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |

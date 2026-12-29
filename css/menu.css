@@ -511,6 +511,39 @@ body.page-menu::before {
 
 
 /* ============================== */
+/* PHONE（スマホ・小さめのタブレット）*/
+/* ============================== */
+
+/* 更新情報とお知らせは出さない（Utility の Info から見られる）。ゲームと練習の入口を画面いっぱいに */
+.phone .menu-col-side {
+  display: none;
+}
+
+/* スマホ横：高さを取らないよう、タブレットと同じく左に名前、右に数字の横並び */
+.phone.landscape .game-card {
+  min-height: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+}
+
+.phone.landscape .menu-col {
+  gap: 12px;
+}
+
+.phone.landscape .game-card-head {
+  flex: 0 0 36%;
+  min-width: 0;
+}
+
+.phone.landscape .game-card .hero-metrics {
+  flex: 1;
+  min-width: 0;
+}
+
+
+/* ============================== */
 /* PHONE LANDSCAPE（高さに余裕があるとき）*/
 /* ============================== */
 
@@ -557,22 +590,6 @@ body.page-menu::before {
 
   .phone.landscape .game-card {
     flex: 1 0 auto;
-    min-height: 0;
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 16px;
-  }
-
-  /* 高さを取らないよう、タブレットと同じく左に名前、右に数字の横並び */
-  .phone.landscape .game-card-head {
-    flex: 0 0 36%;
-    min-width: 0;
-  }
-
-  .phone.landscape .game-card .hero-metrics {
-    flex: 1;
-    min-width: 0;
   }
 }
 

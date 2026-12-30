@@ -532,6 +532,66 @@ body.page-menu::before {
   gap: 12px;
 }
 
+/* スマホ横：左にゲーム、右に練習、下にユーティリティ（バックアップの声かけは上に横いっぱい） */
+/* 行は「声かけ・ゲームと練習・ユーティリティ」。余った高さはゲームと練習が使う。
+   声かけが無いときに上に隙間ができないよう、行の間は gap でなく margin で空ける */
+.phone.landscape .menu-col-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(auto, 1fr) auto;
+  gap: 0 12px;
+}
+
+.phone.landscape .backup-reminder {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin-bottom: 12px;
+}
+
+.phone.landscape .games-panel,
+.phone.landscape .practice-panel-menu {
+  grid-row: 2;
+}
+
+.phone.landscape .utility-panel {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin-top: 12px;
+}
+
+.phone.landscape .backup-reminder[hidden] {
+  display: none;
+}
+
+.phone.landscape .games-panel,
+.phone.landscape .practice-panel-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.phone.landscape .game-list {
+  flex: 1 0 auto;
+}
+
+.phone.landscape .game-card {
+  flex: 1 0 auto;
+}
+
+/* 練習の入口は縦に 4 つ。横幅があるので名前と今日の投数を横に並べ、ゲームのカードと同じ高さまで伸ばす */
+.phone.landscape .practice-actions {
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+
+.phone.landscape .practice-entry {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+}
+
 .phone.landscape .game-card-head {
   flex: 0 0 36%;
   min-width: 0;
@@ -540,57 +600,6 @@ body.page-menu::before {
 .phone.landscape .game-card .hero-metrics {
   flex: 1;
   min-width: 0;
-}
-
-
-/* ============================== */
-/* PHONE LANDSCAPE（高さに余裕があるとき）*/
-/* ============================== */
-
-/*
-  Android タブレット（RedMagic Astra など）はスマホ判定になるが、横向きでは高さに余裕がある。
-  そのときはタブレット横と同じく列を画面の高さに収め、更新情報は欄の中でスクロールさせる
-  （ページ全体が更新情報の分だけ縦に伸びないようにする）
-*/
-@media (min-height: 560px) {
-  .phone.landscape .menu-col {
-    min-height: 0;
-  }
-
-  .phone.landscape .updates-panel {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .phone.landscape .updates-panel .info-list {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    align-content: start;
-  }
-
-  .phone.landscape .news-panel {
-    flex: none;
-  }
-
-  /* 左列の余った高さはゲームのカードが使う（タブレット横と同じ）。
-     足りないときはカードを中身より小さくせず、ページをスクロールさせる（名前と数字が切れないように） */
-  .phone.landscape .games-panel {
-    flex: 1 0 auto;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .phone.landscape .game-list {
-    flex: 1 0 auto;
-  }
-
-  .phone.landscape .game-card {
-    flex: 1 0 auto;
-  }
 }
 
 

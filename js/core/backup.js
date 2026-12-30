@@ -9,7 +9,8 @@ const BACKUP_APP_ID = "darts-practice"
 // 2：ゲームの記録に 1 投ごとの記録（darts）が加わった（1 の形式もそのまま読める）
 // 3：セッティング（gear：登録したパーツと日ごとのセッティング）が加わった（1・2 の形式もそのまま読める）
 // 4：練習モードの記録（practice：日ごとの 1 投ごとの記録）が加わった（1〜3 の形式もそのまま読める）
-const BACKUP_VERSION = 4
+// 5：持ち主（プレイヤー ID）が加わった（ファイルの playerId と、ゲームの記録ごとの playerId。1〜4 の形式は持ち主を LOCAL_PLAYER_ID として読む）
+const BACKUP_VERSION = 5
 const BACKUP_DAY_NOTES_KEY = "dartsDayNotesV2"
 const BACKUP_GEAR_KEY = "dartsGear"
 const BACKUP_GEAR_TYPES = ["tip", "barrel", "shaft", "flight"]
@@ -100,6 +101,8 @@ function createBackupData() {
     app: BACKUP_APP_ID,
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
+    // この端末の記録の持ち主。練習モードの記録（practice）もこの人のもの
+    playerId: LOCAL_PLAYER_ID,
     sessions: readSessions().slice(),
     dayNotes: readDayNotesForBackup(),
     gear: readGearForBackup(),

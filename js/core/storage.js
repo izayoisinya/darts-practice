@@ -8,6 +8,9 @@ const SESSION_DB_NAME = "dartsPracticeDB"
 const SESSION_DB_VERSION = 1
 const SESSION_STORE_NAME = "app"
 const SESSION_RECORD_KEY = "sessions"
+// 記録の持ち主（プレイヤー ID）。今はアカウントがないので、この端末の人を表す固定の ID。
+// 将来アカウントを付けたら、この ID の記録をアカウントに紐付ける（記録を書き換えずに済むよう、最初から欄を持たせておく）
+const LOCAL_PLAYER_ID = "local"
 const AWARD_KEYS = [
   "hatTrick",
   "lowTon",
@@ -261,8 +264,14 @@ function normalizeSessionForApp(session) {
     bullMode: normalizeSessionBullMode(session.bullMode, darts),
     gameType: String(session.gameType || "countup"),
     zeroOne: normalizeZeroOneRecord(session.zeroOne),
-    cricket: normalizeCricketRecord(session.cricket)
+    cricket: normalizeCricketRecord(session.cricket),
+    // 持ち主（2026.12.31 から。それより前の記録は LOCAL_PLAYER_ID）
+    playerId: normalizePlayerId(session.playerId)
   }
+}
+
+function normalizePlayerId(id) {
+  return typeof id === "string" && id ? id : LOCAL_PLAYER_ID
 }
 
 function serializeSessionForStorage(session) {
@@ -283,6 +292,7 @@ function serializeSessionForStorage(session) {
     ta: normalized.totalAwards,
     r: normalized.roundScores,
     g: normalized.gameType,
+    pl: normalized.playerId,
     ...(normalized.darts.length ? { dt: serializeDartRecords(normalized.darts) } : {}),
     ...(normalized.bullMode === "double" ? { bm: 1 } : {}),
     ...(normalized.zeroOne ? { z: serializeZeroOneRecord(normalized.zeroOne) } : {}),
@@ -310,7 +320,8 @@ function deserializeSessionFromStorage(session) {
     bullMode: session.bm === 1 ? "double" : undefined,
     gameType: session.g,
     zeroOne: session.z,
-    cricket: session.c
+    cricket: session.c,
+    playerId: session.pl
   })
 }
 
@@ -779,7 +790,8 @@ function writePracticeDayToDb(day, throws) {
       const tx = db.transaction(SESSION_STORE_NAME, "readwrite")
       const store = tx.objectStore(SESSION_STORE_NAME)
       const id = PRACTICE_ID_PREFIX + day
-      if (throws.length) store.put({ id, day, throws, updatedAt: Date.now() })
+      // pl：持ち主（プレイヤー ID）。その日の投げは全部この人のもの
+      if (throws.length) store.put({ id, day, throws, pl: LOCAL_PLAYER_ID, updatedAt: Date.now() })
       else store.delete(id)
 
       tx.oncomplete = () => {

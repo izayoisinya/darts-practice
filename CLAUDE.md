@@ -37,7 +37,7 @@ countup.html    COUNT-UP ゲーム画面（Rounds / Input / Stats の 3 エリ�
 data.html       スコア記録データの表示（見出しは Data）。トップ → History（記録：全ゲームの一覧）/ Stats（分析：ゲームの種類ごと）
 settings.html   設定（入力形式: buttons / board、ブルモード: fat / double、ボードの大きさ: soft / steel、ボードの色: live / phoenix、表示エリアの表示/非表示、画面向き、ストレージ状況、バックアップと声かけの頻度）
 news.html       お知らせ
-practice.html   練習モード（?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習 / ?mode=checkout 上がり目チャレンジ。始める・終える操作なしで 1 投ごとに保存し、日付で区切る）
+practice.html   練習モード（?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習 / ?mode=checkout 上がり目チャレンジ / ?mode=shootout シュートアウト / ?mode=crcu クリケットカウントアップ。始める・終える操作なしで 1 投ごとに保存し、日付で区切る）
 sw.js           Service Worker（プリキャッシュ）
 manifest.json   PWA マニフェスト
 ```
@@ -70,6 +70,7 @@ manifest.json   PWA マニフェスト
 | data/ | data_practice.js | Stats の Practice（ブル練の成績・日ごとの推移・最近の日、ターゲット練習のターゲットごとの表、上がり目チャレンジの最高記録・段ごとの成功率・苦手な上がり目、フリースローのヒートマップ。`renderPracticeData()`） |
 | practice/ | practice_stats.js | 練習モードの集計（`summarizeBullThrows()` / `summarizeFreeThrows()` / `summarizeTargetThrows()` など）。UI 生成は含まない。練習画面とデータ画面で使う |
 | practice/ | practice_checkout.js | 上がり目チャレンジの計算（上がり方 `getCheckoutRoutes()`・難しさ・出題 `pickCheckoutQuestion()`・挑戦の状態と結果 `computeCheckoutRun()` / `summarizeCheckoutRuns()`）。上がり・バストは 01 と同じ決まり。UI 生成は含まない |
+| practice/ | practice_games.js | シュートアウト・クリケットカウントアップ（プロテストの種目の練習。8 ラウンド × 3 投）の計算（`computeShootOut()` / `computeCricketCountUp()`・ゲームごとのまとめ `summarizePracticeGames()`・合格ライン `PRACTICE_GAME_PASS_LINES`）。UI 生成は含まない |
 | practice/ | practice.js | 練習画面の UI（1 投の記録・取り消し・表示・Wake Lock）。ボード入力は `board_input.js` を使い、タップの結果を `onBoardHit()` で受け取る |
 | data/ | rating.js | PPD から DARTSLIVE / PHOENIX のレーティング目安を算出 |
 | ui/ | chart.js | ゲーム画面のグラフ描画のみ（計算は stats.js 側） |
@@ -97,8 +98,8 @@ manifest.json   PWA マニフェスト
 | `dartsSettings` | LocalStorage | 設定 |
 | `dartsDayNotesV2` | LocalStorage | 日別メモ（コメント・タグ・画像） |
 | `dartsGear` | LocalStorage | セッティング（登録したパーツ `parts` と日ごとのセッティング `days`。`gear.js`） |
-| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。1 投は `{ t, m, h, s, i, x?, y?, tg?, rg?, ru?, qi?, q?, r?, o?, hn?, lv? }`。tg・rg はターゲット練習の狙い、ru 以降は上がり目チャレンジ（挑戦・問題・残り・アウト方式・ヒント・ライフの数）。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
-| `dartsPracticeMode` / `dartsPracticeBullInput` / `dartsPracticeTarget` / `dartsPracticeCheckout` | LocalStorage | 練習画面で最後に選んだモード・ブル練とターゲット練習の入力（ボタン / ボード）・ターゲット練習の設定・上がり目チャレンジの設定（アウト方式・ヒント・ライフ）と今の挑戦 |
+| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。1 投は `{ t, m, h, s, i, x?, y?, tg?, rg?, ru?, qi?, q?, r?, o?, hn?, lv?, rd? }`。tg・rg はターゲット練習の狙い、ru 以降は上がり目チャレンジ（挑戦・問題・残り・アウト方式・ヒント・ライフの数）、シュートアウト・クリケットカウントアップは ru（ゲームの id）と rd（ラウンド）。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
+| `dartsPracticeMode` / `dartsPracticeBullInput` / `dartsPracticeTarget` / `dartsPracticeCheckout` / `dartsPracticeGames` | LocalStorage | 練習画面で最後に選んだモード・ブル練とターゲット練習の入力（ボタン / ボード）・ターゲット練習の設定・上がり目チャレンジの設定（アウト方式・ヒント・ライフ）と今の挑戦・シュートアウトとクリケットカウントアップの今のゲーム |
 | `dartsDataGame` | LocalStorage | データ画面で最後に見ていたゲーム（`"countup"` / `"01"` / `"cricket"`） |
 | `dartsDataHubPeriod` | LocalStorage | データのトップの Practice で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |
 | `dartsStatsPeriod` | LocalStorage | Stats の Period で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |
@@ -117,7 +118,7 @@ manifest.json   PWA マニフェスト
 
 ## 今後の予定
 
-- ゲーム追加：Half-it、Shoot-out、プロテストモード（内容は未定）
+- ゲーム追加：Half-it、プロテストモード（区分ごとの本番シミュレーション。種目の練習としてシュートアウト・クリケットカウントアップは練習モードに実装済み。詳細は `docs/design.md` の「11. 今後の拡張予定」）
 - 機能追加：高度な分析機能、将来的にはユーザーアカウント・オンライン対戦・AI 対戦
 - ダーツボード形式の入力：入力パネルをボード（SVG）にし、設定画面でボタン形式と切り替え（実装済み。`board_input.js`）。最終目標は刺さった位置（座標）を保存して分析すること。詳細は `docs/design.md` の「11. 今後の拡張予定」
 - カメラからの自動入力（入力の最終形）：カメラ映像を表示し 20・6・3・11 の 4 点でキャリブレーション。映像を見張って撮影ボタンなしで 3 投を自動判定し、だめなときは撮影ボタン、外れたときはボード形式の入力で修正。位置はセグメント内 6 分割程度の粗さで十分、保存は座標で行い区画分けは分析時に決める。詳細は `docs/design.md` の「11. 今後の拡張予定」

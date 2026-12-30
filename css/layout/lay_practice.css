@@ -38,8 +38,26 @@ body.page-practice {
   font-size: 22px;
 }
 
+/* 練習の種類は 6 つあるので、幅が足りないときは横にスクロールさせる */
+.practice-header h1 {
+  flex: none;
+}
+
 .practice-header .practice-tabs {
   margin-left: auto;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.practice-header .practice-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.practice-header .practice-tabs button {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* 切り替えのボタン（Free Throw / Bull、Buttons / Board） */
@@ -137,7 +155,9 @@ body.page-practice {
 
 /* ブル練・ターゲット練習のときだけ入力の切り替えを出す */
 body.practice-free .practice-input-switch,
-body.practice-checkout .practice-input-switch {
+body.practice-checkout .practice-input-switch,
+body.practice-shootout .practice-input-switch,
+body.practice-crcu .practice-input-switch {
   display: none;
 }
 
@@ -527,9 +547,117 @@ body:not(.practice-target) .practice-target-label {
 /* 上がり目チャレンジ（practice.js の renderCheckoutPractice()） */
 /* ===================================================== */
 body:not(.practice-checkout) .practice-checkout-picker,
-body:not(.practice-checkout) .practice-checkout-label,
-body:not(.practice-checkout) .practice-checkout-result {
+body:not(.practice-checkout) .practice-checkout-label:not(.practice-game-label),
+body:not(.practice-checkout) .practice-checkout-result:not(.practice-game-result) {
   display: none;
+}
+
+/* シュートアウト・クリケットカウントアップ（入力の上の今のラウンドと結果は上がり目チャレンジと同じ形） */
+body:not(.practice-shootout):not(.practice-crcu) .practice-game-label,
+body:not(.practice-shootout):not(.practice-crcu) .practice-game-result,
+body:not(.practice-shootout):not(.practice-crcu) .practice-game-panel {
+  display: none;
+}
+
+.practice-game-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* シュートアウトの 21 エリア（開いたところを明るく）・クリケットカウントアップのラウンドごとの狙いとマーク */
+.practice-game-areas {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.practice-game-areas span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.6);
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-game-areas span.open {
+  border-color: rgb(var(--accent-rgb) / 0.6);
+  background: rgb(var(--accent-rgb) / 0.18);
+  color: var(--accent);
+}
+
+.practice-game-areas.crcu {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.practice-game-areas.crcu span {
+  min-height: 52px;
+  gap: 1px;
+}
+
+.practice-game-areas.crcu span.now {
+  border-color: #ffd54f;
+  color: #ffd54f;
+}
+
+.practice-game-areas small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.practice-game-areas b {
+  min-height: 14px;
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.practice-game-lines {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.practice-game-lines small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.practice-game-pass {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.practice-game-pass b {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.practice-game-pass b.ok {
+  border-color: rgb(var(--accent-rgb) / 0.7);
+  color: var(--accent);
+}
+
+.phone .practice-game-areas span {
+  min-height: 26px;
+  font-size: 12px;
+}
+
+.phone .practice-game-areas.crcu span {
+  min-height: 44px;
 }
 
 .practice-input {

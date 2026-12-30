@@ -263,6 +263,13 @@ function renderDataHubDayPractice() {
     const runs = summarizeCheckoutRuns(checkoutThrows)
     rows.push(`<span class="data-hub-practice-row"><b>Checkout</b>${checkoutThrows.length} 投 · ${runs.length} 回挑戦 · 最高 ${Math.max(...runs.map(run => run.streak))} 問</span>`)
   }
+  // シュートアウト・クリケットカウントアップ：その日に終えたゲームの数と最高
+  if (typeof summarizePracticeGames === "function") {
+    ;[["shootout", "Shoot Out", ""], ["crcu", "Cricket CU", " マーク"]].forEach(([mode, label, unit]) => {
+      const games = summarizePracticeGames(mode, throws).filter(g => g.done)
+      if (games.length) rows.push(`<span class="data-hub-practice-row"><b>${label}</b>${games.length} ゲーム · 最高 ${Math.max(...games.map(g => g.score)).toLocaleString()}${unit}</span>`)
+    })
+  }
   const targetThrows = throws.filter(t => t.m === "target")
   if (targetThrows.length) {
     const target = summarizeTargetThrows(targetThrows)

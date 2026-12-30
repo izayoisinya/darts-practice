@@ -558,18 +558,15 @@ body.page-menu::before {
   flex: 1 0 auto;
 }
 
-/* 練習の入口は縦に 4 つ。横幅があるので名前と今日の投数を横に並べ、ゲームのカードと同じ高さまで伸ばす */
+/* 練習の入口は 2 つずつ 3 段。ゲームのカードと同じ高さまで伸ばす */
 .phone.landscape .practice-actions {
   flex: 1 0 auto;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 8px;
 }
 
 .phone.landscape .practice-entry {
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
   min-height: 44px;
 }
 
@@ -682,9 +679,10 @@ body.page-menu::before {
 /* ============================== */
 /* PRACTICE（練習モードの入口。practice.html） */
 /* ============================== */
+/* 6 つ（Free Throw・Bull・Target・Checkout・Shoot Out・Cricket CU）を 3 つずつ 2 段 */
 .practice-actions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 

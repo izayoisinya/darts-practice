@@ -34,6 +34,43 @@
     <link rel="stylesheet" href="css/menu.css" />
 
     <link rel="stylesheet" href="css/layout/lay_core.css" />
+
+    <!--
+      利用状況の計測（GoatCounter）。トップページの閲覧数だけを匿名で数える。練習記録・スコア・位置・メモ・ID などは送らない。
+      - 数えるのは公開先のホスト（COUNT_HOST）で開いたときだけ（localhost などでは読み込まない）
+      - 同じタブ（ホーム画面のアプリなら 1 回の起動）の中では 1 回だけ（画面を行き来してトップに戻っても数え直さない）
+      - サイトコードは GOATCOUNTER_CODE の 1 か所だけ。空のあいだは何も読み込まない
+      - 自分のアクセスを数えないとき：公開先で index.html#toggle-goatcounter を開く（その端末・ブラウザで切り替え）
+      - やめるときは、このブロックを消すだけでよい
+    -->
+    <script>
+      (function () {
+        var GOATCOUNTER_CODE = "" // Darts Practice 用のサイトコード（未定）。決まったらここだけ書き換える
+        var COUNT_HOST = "izayoisinya.github.io"
+        if (location.hostname !== COUNT_HOST) return
+        try {
+          // 自分のアクセスを数えない設定の切り替え（GoatCounter と同じ localStorage の skipgc を使う）
+          if (location.hash === "#toggle-goatcounter") {
+            var skip = localStorage.getItem("skipgc") === "t"
+            if (skip) localStorage.removeItem("skipgc")
+            else localStorage.setItem("skipgc", "t")
+            alert(skip ? "この端末のアクセスを数えるように戻しました" : "この端末のアクセスは数えません")
+            return
+          }
+          if (localStorage.getItem("skipgc") === "t") return
+          if (!GOATCOUNTER_CODE) return
+          if (sessionStorage.getItem("dartsGoatCounted") === "1") return
+          sessionStorage.setItem("dartsGoatCounted", "1")
+        } catch (e) {
+          return
+        }
+        var s = document.createElement("script")
+        s.async = true
+        s.src = "https://gc.zgo.at/count.js"
+        s.setAttribute("data-goatcounter", "https://" + GOATCOUNTER_CODE + ".goatcounter.com/count")
+        document.head.appendChild(s)
+      })()
+    </script>
   </head>
 
   <body class="page-menu">

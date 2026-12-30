@@ -1036,6 +1036,17 @@ graph LR
 - 新しいファイルを追加したら `PRECACHE_URLS` にも追加する
 - **上の安全領域（`--safe-top`）**：各画面のヘッダー・サイドメニューなどは、`env(safe-area-inset-top)` を直接使わず、`base.css` の CSS 変数 `--safe-top` の分だけ下げる。iOS 26 以降（2026.10 に iOS 27 で確認）のホーム画面アプリでは、ステータスバーの下まで画面の上端がぼかされてヘッダーが見にくくなるため、iOS のホーム画面アプリ（`display-mode: standalone` かつ `-webkit-touch-callout` に対応）のときだけ 16px 余分に下げている。新しく画面の上に部品を置くときも `--safe-top` を使う
 - 公開：GitHub Pages（main ブランチの / root）で `https://izayoisinya.github.io/darts-practice/` に公開している。main が更新されるたびに GitHub Actions の「pages build and deployment」が走って反映される（通常 1〜2 分）。GitHub Actions の障害で公開処理が順番待ちのまま止まり、取り消しもできなくなることがある。また、こちらの変更と関係なく deploy のステップが「GITHUB_TOKEN に id-token: write の権限がない」というエラーで失敗し、やり直しも順番待ちのまま止まることがある（2026.10.7）。どちらも main に新しいコミットを入れると、公開処理が新しく走り直す
+- **利用状況の計測（GoatCounter）**：自分以外に使っている人がいるか・どこから来たかを知るためだけに、トップページ（`index.html`）の閲覧数を匿名で数える
+  - 計測のタグは `index.html` の `<head>` の 1 か所だけ（ほかの画面には入れない。画面の行き来で数が増えたり、どの機能を使ったかまで追ったりしないため）。PWA の `start_url` は `./` なので、ホーム画面のアイコンから開いてもトップを通る
+  - 送らないもの：練習記録・スコア・投げた位置・メモ・セッティング・プレイヤー ID・端末の識別子などアプリのデータ。カスタムイベントもない。送るのは GoatCounter の `count.js` が標準で送るもの（ページのパス・参照元・画面の大きさなど）だけ
+  - 公開先のホスト（`COUNT_HOST` = `izayoisinya.github.io`）で開いたときだけ `https://gc.zgo.at/count.js` を読み込む。localhost などでは読み込まない
+  - 同じタブ（ホーム画面のアプリなら 1 回の起動）の中では 1 回だけ（sessionStorage `dartsGoatCounted`）。ほかの画面からトップに戻ったり、再読み込みしたりしても数え直さない
+  - サイトコードは `GOATCOUNTER_CODE` の 1 か所だけ。空のあいだは何も読み込まない（素数アレンジ 163 のサイトとは分ける）
+  - 自分のアクセスを数えないとき：公開先で `index.html#toggle-goatcounter` を開くと、その端末・ブラウザの LocalStorage `skipgc` を切り替える（GoatCounter と同じ決まり）。GoatCounter の管理画面で自分の IP を除外してもよい
+  - 計測をやめるときは、`index.html` の計測のブロック（コメントと `<script>`）を消すだけでよい
+  - `sw.js` はほかのドメインへの通信には手を出さない（`fetch` で自分のドメイン以外は素通し）ので、計測のスクリプトはキャッシュされない。オフラインのときや読み込みに失敗したときは数えられないだけで、アプリはふつうに使える
+  - トップを通らない入口：Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。練習画面に直接入る）とブックマークは数えない。漏れが大きいと分かったら入口を見直す
+  - 説明：お知らせ（Info とメイン画面のお知らせ）の「計測」。README にも同じ扱いを書く
 - アイコン：Android などは `manifest.json` の `icon-192.png`（192px）/ `icon-512.png`（512px）、iPad・iPhone は各 HTML の `apple-touch-icon.png`（180px）を使う。iOS は画像をそのまま角丸で切り抜くため、Android 用より D を小さく（高さ約 50%）している
 - **iOS 26 のホーム画面アプリの高さの不具合（WebKit Bug 301108）**：`viewport-fit=cover` ＋ `black-translucent` で起動すると、`height: 100%` / `100dvh` / `100svh` / `innerHeight` が上の安全領域の分（iPad で約 32px）だけ短くなり、画面の下に隙間ができる。画面に固定（`position: fixed`）した要素の下端もその分上にずれる。対策として、`@media (display-mode: standalone)` かつ iOS（`@supports (-webkit-touch-callout: none)`。iOS の Safari だけが対応）のときだけ以下を指定している。Android のホーム画面アプリでは起動直後の `100lvh` が実際の画面より高くなり、画面を回転するまで下が見切れるため、Android には適用しない
   - `html { height: 100lvh }`（`base.css`。`100lvh` だけが正しい高さを返す）
@@ -1254,3 +1265,4 @@ graph LR
 | 2026.12.31 | 練習モードにプロテストモードを追加（`practice_protest.js` / `practice_protest_ui.js`）：区分（JAPAN / JAPAN LADIES / PERFECT 男子 / PERFECT 女子）ごとの実技を Exam（本番の流れ）か Drill（種目ごと）で。01 はバスト・ラウンドの上限つきのレグ、合否と基準との差、Exam の合格 / 不合格。メイン画面の Practice の下に入口、Stats の Practice に区分ごとの合格率・種目ごとの成績 |
 | 2026.12.31 | プロテストモードに合格率（Pass Rate）を表示：区分の種目ごと（Exam と Drill の全部のゲーム）と PERFECT の Exam（5 レグ）。ゲームの結果にもその種目の合格率。Exam の進み具合は種目ごとの挑戦の回数に |
 | 2026.12.31 | 将来のアカウントに備え、記録に持ち主（プレイヤー ID）の欄を追加：ゲームの記録の `playerId`（保存時 `pl`）、練習モードの日ごとの記録の `pl`、バックアップの `playerId`（`BACKUP_VERSION` 5）。今は固定の `"local"`（`LOCAL_PLAYER_ID`）で、持っていない古い記録・古いバックアップも `"local"` として読む |
+| 2026.12.31 | 利用状況の計測（GoatCounter）を最小構成で追加：トップページの閲覧数だけを公開先のホストで、同じタブの中では 1 回だけ数える。練習記録などは送らない。サイトコードは `index.html` の `GOATCOUNTER_CODE` の 1 か所（未定のため空＝計測しない）。お知らせと README に説明 |

@@ -1,5 +1,5 @@
-const APP_CACHE = "darts-app-v124"
-const RUNTIME_CACHE = "darts-runtime-v124"
+const APP_CACHE = "darts-app-v125"
+const RUNTIME_CACHE = "darts-runtime-v125"
 
 const PRECACHE_URLS = [
   "./",

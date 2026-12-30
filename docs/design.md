@@ -367,6 +367,7 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
     - 区分：JAPAN（SHOOT OUT 5,500 点 / 701・Separate Bull・Master Out を 7 ラウンド以内 / CRICKET COUNT UP 41 マーク）、JAPAN LADIES（4,500 点 / 501・FAT Bull・Master Out を 6 ラウンド以内 / 28 マーク）、PERFECT 男子（501・Separate Bull・Double Out〔インブル可〕を 8 ラウンド以内）、PERFECT 女子（501・FAT Bull・Master Out を 8 ラウンド以内）。基準は 2026 年 12 月に確認したもの（PERFECT は公式の表を直接は確認できていない）。区分は `PRO_TEST_DIVISIONS` だけ直す
     - Exam（本番の流れ）：JAPAN 系は SHOOT OUT に合格してから、01 と CRICKET COUNT UP を 2 回ずつ合格（順は自由。投げる前なら次の種目を選び直せる）。何回挑戦してもよく、種目ごとの挑戦の回数を出す。PERFECT は 501 を 5 レグ、1 レグでも達成したら合格・5 レグ達成なしで不合格。左に進み具合、ゲームを終えるとボードの上に PASS / FAIL・基準との差・次の種目、Exam を終えると合格 / 不合格
     - Drill（種目の練習）：区分の種目を 1 つ選んで繰り返す
+    - 合格率（Pass Rate）：左に区分の種目ごとの合格率（Exam と Drill の両方の、最後まで投げたゲーム。合格 / ゲーム数）、PERFECT は Exam（5 レグ）の合格率も（`getProTestPassRates()`）。ゲームの結果にもその種目の合格率を出す。挑戦の回数に制限はない（本番も何回でも受けられる）
     - 点は区分・種目のブルの決まりで付け直す（`getProTestScore()`。シュートアウトはいつも 25 / 50、01 は区分の決まり。設定の Bull Mode は使わない）。01 はバストしたらそのラウンドの初めの残りに戻り、そのラウンドは終わり（`computeProTestZeroOne()`。上がり・バストの決まりは上がり目チャレンジと同じ `isCheckoutBust()`）
     - 投げている途中に区分・進め方・種目を変えると確かめてから新しいゲームにする。Undo は今のラウンドの分だけ（01 はバストでラウンドが変わる）
 - 直前の投げ（今日のこのモードの 12 投）と Undo（今投げているラウンド〔3 投〕の分だけ戻せる。ラウンドを投げ終えても次の 1 投までは戻せ、次のラウンドに入ったら前のラウンドは戻せない。ターゲットが変わったら新しいラウンド。`practiceUndoRound` に今のラウンドの投げの時刻を持ち、保存はしないので開き直したら戻せない）。ボード入力のときは直前の 3 投に印を付ける
@@ -705,7 +706,7 @@ Count-Up の Stats のヒートマップ（もとの Analysis タブ）。ゲー
 | `computeShootOut()` / `computeCricketCountUp()` / `computePracticeGame()` / `summarizePracticeGames()` / `summarizePracticeGameResults()` | `practice_games.js`：シュートアウト・クリケットカウントアップの点・マークの計算とゲームごとのまとめ、合格ラインの回数（`PRACTICE_GAME_PASS_LINES`）。画面の操作は含まない |
 | `startPracticeGame()` / `getPracticeGameState()` / `afterPracticeGameThrow()` / `renderPracticeGame()` | `practice.js`：シュートアウト・クリケットカウントアップのゲームの開始・状態・1 投ごとの知らせ・表示 |
 | `PRO_TEST_DIVISIONS` / `getProTestScore()` / `computeProTestZeroOne()` / `computeProTestGame()` / `groupProTestGames()` / `computeProTestExam()` / `summarizeProTestEvents()` / `summarizeProTestExams()` | `practice_protest.js`：プロテストモードの区分と基準、点の付け方、01 のレグ、ゲームと Exam の合否、成績のまとめ。画面の操作は含まない |
-| `getProTestState()` / `startProTestGame()` / `startProTestExam()` / `renderProTest()` / `updateProTestBoard()` / `initProTestEvents()` | `practice_protest_ui.js`：プロテストモードの画面（practice.js から呼ばれる） |
+| `getProTestState()` / `startProTestGame()` / `startProTestExam()` / `getProTestPassRates()` / `renderProTest()` / `updateProTestBoard()` / `initProTestEvents()` | `practice_protest_ui.js`：プロテストモードの画面（practice.js から呼ばれる） |
 | `renderPracticeProTestSection()` | `data_practice.js`：Stats の Practice のプロテストモード |
 | `renderPracticeGameSection()` | `data_practice.js`：Stats の Practice のシュートアウト・クリケットカウントアップ |
 | `startCheckoutRun()` / `afterCheckoutThrow()` / `renderCheckoutPractice()` / `changeCheckoutRule()` | `practice.js`：上がり目チャレンジの挑戦の開始・1 投ごとの判定・表示・アウト方式とルール（Sudden / 3 Lives）の切り替え |
@@ -1249,3 +1250,4 @@ graph LR
 | 2026.12.30 | メイン画面の下の表記「Darts Practice Beta 1」から Beta を外し「Darts Practice」に（β テストは行わない方向に。ほかにバージョン表記はない） |
 | 2026.12.31 | 練習モードにシュートアウト・クリケットカウントアップを追加（`practice_games.js`。プロテストの種目の練習）：8 ラウンド × 3 投、ボード入力、開いたエリア・今のラウンドの狙いをボードで示す、JAPAN / LADIES の合格ラインまでの差、24 投で結果。メイン画面の Practice を 6 つに、Stats の Practice に成績 |
 | 2026.12.31 | 練習モードにプロテストモードを追加（`practice_protest.js` / `practice_protest_ui.js`）：区分（JAPAN / JAPAN LADIES / PERFECT 男子 / PERFECT 女子）ごとの実技を Exam（本番の流れ）か Drill（種目ごと）で。01 はバスト・ラウンドの上限つきのレグ、合否と基準との差、Exam の合格 / 不合格。メイン画面の Practice の下に入口、Stats の Practice に区分ごとの合格率・種目ごとの成績 |
+| 2026.12.31 | プロテストモードに合格率（Pass Rate）を表示：区分の種目ごと（Exam と Drill の全部のゲーム）と PERFECT の Exam（5 レグ）。ゲームの結果にもその種目の合格率。Exam の進み具合は種目ごとの挑戦の回数に |

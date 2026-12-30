@@ -509,6 +509,11 @@ const INFO_CONTENT = {
       date: "2026/12/31",
       badge: "機能追加",
       text: "練習モードにプロテストモード（Pro Test）を追加しました。JAPAN・JAPAN LADIES・PERFECT 男子・PERFECT 女子の実技を、本番の流れ（Exam：JAPAN は SHOOT OUT に合格してから 01 と CRICKET COUNT UP を 2 回ずつ、PERFECT は 501 を 5 レグ）か種目ごと（Drill）で試せます。合否と基準との差を出し、データ画面で区分ごとの合格率が見られます。基準は 2026 年 12 月に確認したもので、変わることがあります。"
+    },
+    {
+      date: "2026/12/31",
+      badge: "機能追加",
+      text: "プロテストモードに合格率（Pass Rate）を出すようにしました。区分の種目ごとに、これまで投げたゲーム（Exam と Drill の両方）のうち合格した割合と回数を出します。PERFECT は 5 レグの Exam の合格率も出します。"
     }
   ],
   notice: [

@@ -150,6 +150,27 @@ function getProTestEventLabel(division, ev) {
 }
 
 
+// 区分の種目ごとの合格率（Exam と Drill の両方の、最後まで投げたゲーム）。PERFECT は Exam（5 レグ）の合格率も
+function getProTestPassRates(division) {
+  const games = getProTestAllGames().filter(g => g.dv === division)
+  const rows = summarizeProTestEvents(games)
+  const events = PRO_TEST_DIVISIONS[division].events.map(ev => {
+    const row = rows.find(r => r.ev === ev) || { games: 0, pass: 0 }
+    return { ev, games: row.games, pass: row.pass, rate: row.games ? row.pass / row.games * 100 : 0 }
+  })
+  let exam = null
+  if (PRO_TEST_DIVISIONS[division].legs) {
+    const finished = summarizeProTestExams(games).filter(e => e.exam.finished)
+    const pass = finished.filter(e => e.exam.pass).length
+    exam = { games: finished.length, pass, rate: finished.length ? pass / finished.length * 100 : 0 }
+  }
+  return { events, exam }
+}
+
+function formatProTestRate(item) {
+  return item.games ? `${item.rate.toFixed(0)}<small>%</small>` : "-"
+}
+
 // ===============================
 // ===== 表示 =====================
 // ===============================
@@ -184,7 +205,7 @@ function renderProTest() {
           <div class="protest-row ${ok ? "ok" : ""} ${locked ? "locked" : ""} ${ev === key && !exam.finished ? "now" : ""}">
             <b>${getProTestEventLabel(proTest.division, key)}</b>
             <span>${key === "shootout" ? (ok ? "合格" : "未合格") : `${Math.min(count, need)} / ${need}`}</span>
-            <small>${exam.tries[key]} 回</small>
+            <small>${exam.tries[key] ? `${exam.tries[key]} 回挑戦` : ""}</small>
           </div>
         `
       }
@@ -204,6 +225,16 @@ function renderProTest() {
   } else {
     body = `<span class="practice-tabs small" role="group" aria-label="種目">${d.events.map(key => tab("protest-drill", key, getProTestEventLabel(proTest.division, key), key === ev)).join("")}</span>`
   }
+
+  // 合格率（これまでの全部のゲーム）
+  const rates = getProTestPassRates(proTest.division)
+  body += `
+    <div class="protest-rates" aria-label="合格率">
+      <span class="protest-rates-title">Pass Rate</span>
+      ${rates.events.map(r => `<span class="protest-rate${r.ev === ev ? " now" : ""}"><b>${getProTestEventLabel(proTest.division, r.ev)}${d.legs ? "（1 レグ）" : ""}</b><strong>${formatProTestRate(r)}</strong><small>${r.pass} / ${r.games}</small></span>`).join("")}
+      ${rates.exam ? `<span class="protest-rate"><b>Exam（5 レグ）</b><strong>${formatProTestRate(rates.exam)}</strong><small>${rates.exam.pass} / ${rates.exam.games}</small></span>` : ""}
+    </div>
+  `
 
   document.getElementById("practiceProTestPanel").innerHTML = `
     <span class="practice-tabs small protest-divisions" role="group" aria-label="区分">
@@ -323,10 +354,15 @@ function renderProTestResult(state, ev, d, exam) {
       button = `<button type="button" class="practice-checkout-retry" data-protest-next>次へ</button>`
     }
   }
+  // この種目の合格率（今のゲームを含む）
+  const rate = getProTestPassRates(proTest.division).events.find(r => r.ev === ev)
+  const rateText = proTest.game && rate && rate.games
+    ? `<span class="practice-checkout-result-best">${getProTestEventLabel(proTest.division, ev)} の合格率 ${rate.rate.toFixed(0)}%（${rate.pass} / ${rate.games}）</span>` : ""
   return `
     <span class="practice-checkout-result-title ${(examDone ? exam.pass : state.pass) ? "" : "bust"}">${title}</span>
     ${proTest.game ? `<strong>${main}</strong><span class="practice-checkout-result-q">${getProTestEventLabel(proTest.division, ev)} · ${detail}</span>` : ""}
     ${examText}
+    ${rateText}
     ${button}
   `
 }

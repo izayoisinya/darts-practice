@@ -100,16 +100,17 @@ manifest.json   PWA マニフェスト
 | `dartsSettings` | LocalStorage | 設定 |
 | `dartsDayNotesV2` | LocalStorage | 日別メモ（コメント・タグ・画像） |
 | `dartsGear` | LocalStorage | セッティング（登録したパーツ `parts` と日ごとのセッティング `days`。`gear.js`） |
-| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。1 投は `{ t, m, h, s, i, x?, y?, tg?, rg?, ru?, qi?, q?, r?, o?, hn?, lv?, rd? }`。tg・rg はターゲット練習の狙い、ru 以降は上がり目チャレンジ（挑戦・問題・残り・アウト方式・ヒント・ライフの数）、シュートアウト・クリケットカウントアップは ru（ゲームの id）と rd（ラウンド）、プロテストモードはさらに dv（区分）・ev（種目）・ex（Exam の id）。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
+| `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。持ち主 `pl` つき。1 投は `{ t, m, h, s, i, x?, y?, tg?, rg?, ru?, qi?, q?, r?, o?, hn?, lv?, rd? }`。tg・rg はターゲット練習の狙い、ru 以降は上がり目チャレンジ（挑戦・問題・残り・アウト方式・ヒント・ライフの数）、シュートアウト・クリケットカウントアップは ru（ゲームの id）と rd（ラウンド）、プロテストモードはさらに dv（区分）・ev（種目）・ex（Exam の id）。`storage.js` の `writePracticeDay()`）。使えない環境では LocalStorage `dartsPracticeLocal` |
 | `dartsPracticeMode` / `dartsPracticeBullInput` / `dartsPracticeTarget` / `dartsPracticeCheckout` / `dartsPracticeGames` / `dartsProTest` | LocalStorage | 練習画面で最後に選んだモード・ブル練とターゲット練習の入力（ボタン / ボード）・ターゲット練習の設定・上がり目チャレンジの設定（アウト方式・ヒント・ライフ）と今の挑戦・シュートアウトとクリケットカウントアップの今のゲーム・プロテストモードの区分と今の Exam・ゲーム |
 | `dartsDataGame` | LocalStorage | データ画面で最後に見ていたゲーム（`"countup"` / `"01"` / `"cricket"`） |
 | `dartsDataHubPeriod` | LocalStorage | データのトップの Practice で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |
 | `dartsStatsPeriod` | LocalStorage | Stats の Period で最後に選んだ期間（`"week"` / `"month"` / `"year"`） |
 | `dartsBackupInfo` | LocalStorage | 最後にバックアップした日時・ゲーム数と「あとで」の状態（バックアップの声かけ。`backup_ui.js`） |
 
-- セッションは保存時に短縮キーへシリアライズされる（`serializeSessionForStorage()`：`d` date, `s` score, `p` ppd, `r` roundScores, `a` awards 配列, `dt` 1 投ごとの記録（刺さった場所・ボード入力の位置）, `bm` ブルモード（セパレートのときだけ 1）など）。アプリ内では `normalizeSessionForApp()` の形で扱う
+- セッションは保存時に短縮キーへシリアライズされる（`serializeSessionForStorage()`：`d` date, `s` score, `p` ppd, `r` roundScores, `a` awards 配列, `dt` 1 投ごとの記録（刺さった場所・ボード入力の位置）, `bm` ブルモード（セパレートのときだけ 1）, `pl` 持ち主のプレイヤー ID など）。アプリ内では `normalizeSessionForApp()` の形で扱う
 - フィールドを追加するときは serialize / deserialize / normalize の 3 箇所を揃え、**既存ユーザーの保存データを壊さない**（欠損時のデフォルト値を用意する）
 - `gameType` は `"countup"` / `"01"` / `"cricket"`。01 の結果は `zeroOne`（保存時 `z`）、クリケットは `cricket`（保存時 `c`。履歴の `roundAvg` は MPR、`roundScores` はマーク数）。データ画面の History は全ゲームをまとめて出し、Stats はゲームの種類ごと（カウントアップは `readDataSessions()`、01 は `data_01.js`、クリケットは `data_cricket.js`）
+- 記録の持ち主（プレイヤー ID）：ゲームの記録の `playerId`（保存時 `pl`）と練習モードの日ごとの記録の `pl`、バックアップの `playerId`。今はアカウントがないので固定の `"local"`（`storage.js` の `LOCAL_PLAYER_ID`）。将来アカウントを付けたら、この ID の記録をアカウントに紐付ける。新しい種類の記録を足すときも持ち主の欄を持たせる
 - 保存するデータを増やしたら、バックアップ（`backup.js` の書き出し・読み込み）にも含めるか検討する。ファイル形式を変えるときは `BACKUP_VERSION` を上げ、古い形式も読めるようにする
 
 ## Service Worker の注意

@@ -164,6 +164,12 @@ async function renderMenuPracticeSummary() {
   document.getElementById("menuPracticeBull").textContent = counts.bull
   document.getElementById("menuPracticeTarget").textContent = counts.target
   document.getElementById("menuPracticeCheckout").textContent = counts.checkout
+  // シュートアウト・クリケットカウントアップは、今日終えたゲームの数
+  const today = readPracticeDays()[getPracticeDayKey(Date.now())] || []
+  ;["shootout", "crcu"].forEach(mode => {
+    const el = document.getElementById(mode === "shootout" ? "menuPracticeShootout" : "menuPracticeCrcu")
+    if (el && typeof summarizePracticeGames === "function") el.textContent = summarizePracticeGames(mode, today).filter(g => g.done).length
+  })
 }
 
 function initMenuSummary() {

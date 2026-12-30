@@ -343,7 +343,7 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
 
 始める・終える・保存するの操作がない練習モード（`js/practice/practice.js`、`lay_practice.css`）。家でふらっと投げた分も記録が貯まるようにするためのもの。1 投ごとにすぐ保存し、日付（投げた時刻の日）で自動的に区切る。途中で閉じても記録は残る。
 
-- **モード**（ヘッダーの Free Throw / Bull / Target / Checkout。`?mode=free` / `?mode=bull` / `?mode=target` / `?mode=checkout`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
+- **モード**（ヘッダーの Free Throw / Bull / Target / Checkout / Shoot Out / Cricket CU。`?mode=free` / `?mode=bull` / `?mode=target` / `?mode=checkout` / `?mode=shootout` / `?mode=crcu`。最後に選んだモードは LocalStorage `dartsPracticeMode`。幅が足りないときはヘッダーのボタンを横にスクロールさせる）
   - **フリースロー**：狙いを決めずにボード入力で刺さった位置を記録する。今日の投数・ブル数・インブル数を出す
   - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board で切り替えられる（初期値は Board。`dartsPracticeBullInput`。ターゲット練習と共通）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
   - **ターゲット練習**：狙う数字を決めて投げる。選び方は 2 つ（LocalStorage `dartsPracticeTarget` に残す）
@@ -359,11 +359,15 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
     - ヒント（ON / OFF）：今の残りと残りの本数で、よく使われる上がり方を 1 つ出す（`getCheckoutRoutes()`。本数が少ない → D20・D16・D18 などよく使うダブルで上がる → 途中は T20〜T15・ブル・シングル。例：41 は S9 → D16、81 は T15 → D18）。1 度でもヒントを出した挑戦は、最高記録を「ヒントあり」に分ける
     - 入力の上に残り点数・残りの本数（●）・出題（途中で変わったとき）・ヒント。左に今の連続回数・最高記録（このアウト方式・ヒントの有無）・段、直前の問題ごとの結果（✓ / ✗）。終わったらボードの上に結果（BUST / NO OUT・連続回数・新記録）と「もう一度」
     - Undo は今の問題で投げた分だけ戻せる。上がったら、その問題の投げはもう戻せない（成功を取り消せないように）。失敗した直後は入力ミスの救済として、次の問題を投げるまでその問題の投げを戻せる（終わった直後なら挑戦の続きに戻る）。挑戦の途中で閉じても、開き直すと続きから（LocalStorage `dartsPracticeCheckout` に今の挑戦の出題の並びを残す）
+  - **シュートアウト・クリケットカウントアップ**（計算は `practice_games.js`）：プロテスト（JAPAN の実技）の種目の練習。8 ラウンド × 3 投（24 投）で 1 ゲーム。入力はボードだけ。24 投投げたらボードの上に結果（点・マーク、JAPAN / LADIES の合格ラインまであと何点か、新記録）と「もう一度」。途中で閉じても、開き直すと続きから（LocalStorage `dartsPracticeGames` に今のゲームの id）
+    - シュートアウト：1〜20・ブルの 21 エリア。まだ開いていないエリアに入ると「入った点 × 開いたエリアの数（その 1 投を含む）」、開いたエリアは 0 点。21 エリアを全部開けたら残りはブルチャレンジ（ブルに入るたびに × 21）。ブルの点は設定の Bull Mode（FAT は 50）。ボードは開いたエリアを暗くし、左に 21 エリアの開き具合、入力の上に次の倍率。合格ラインは JAPAN 5,500 点・LADIES 4,500 点
+    - クリケットカウントアップ：ラウンドごとに 20→19→18→17→16→15→ブルを狙い、指定の数字に入った分だけマーク（S 1・D 2・T 3、アウターブル 1・インブル 2）。最後の 8 ラウンド目は 15〜20・ブルのどれでもよい（DARTSLIVE の実機の決まりは未確認。ほかのアプリの決まりに合わせた）。スタッツ = マーク ÷ 8。ボードは今のラウンドの狙いだけ明るく、左にラウンドごとの狙いとマーク。合格ラインは JAPAN 41 マーク（スタッツ 5.1）・LADIES 28 マーク（スタッツ 3.5）
+    - プロテストの基準は年度で変わることがあるので、画面とデータ画面に確認した時期（`PRO_TEST_CHECKED`）を出す。Undo は今のラウンドの分だけ（24 投目を投げた直後は戻せる）
 - 直前の投げ（今日のこのモードの 12 投）と Undo（今投げているラウンド〔3 投〕の分だけ戻せる。ラウンドを投げ終えても次の 1 投までは戻せ、次のラウンドに入ったら前のラウンドは戻せない。ターゲットが変わったら新しいラウンド。`practiceUndoRound` に今のラウンドの投げの時刻を持ち、保存はしないので開き直したら戻せない）。ボード入力のときは直前の 3 投に印を付ける
 - **ボード入力**は `board_input.js` をそのまま使う。タップの結果は `onBoardHit()`（練習画面で定義）が受け取り、印は `getBoardMarkerDarts()` から出す（どちらもゲーム画面にはないので、ゲーム画面は今までどおり `addDart()` と今のラウンドの印）
 - **Wake Lock**：練習画面を開いている間は画面が消えないようにする（`navigator.wakeLock.request("screen")`。ほかのアプリに切り替えると外れるので、戻ったら取り直す。使えないブラウザでは何もしない）
-- 入口：メイン画面の Practice（Free Throw / Bull / Target / Checkout。今日の投数つき）、サイドメニューの Practice、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。iPad / iPhone は非対応）
-- データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧、ターゲット練習のターゲットごとの表（投数・ヒット率・トリプル率・ダブル率・3 投あたりのマーク。10 投以上でヒット率がいちばん低いターゲットに「苦手」）、上がり目チャレンジのアウト方式・ルールごとの最高記録（ヒントあり・なし別）・段ごとの成功率・苦手な上がり目（2 回以上出て失敗のある数字）、フリースローのヒートマップ（`data_practice.js`。記録のないモードの欄は出さない）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
+- 入口：メイン画面の Practice（Free Throw / Bull / Target / Checkout は今日の投数、Shoot Out / Cricket CU は今日終えたゲームの数つき。3 つずつ 2 段、スマホは 2 つずつ 3 段）、サイドメニューの Practice、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。iPad / iPhone は非対応）
+- データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧、ターゲット練習のターゲットごとの表（投数・ヒット率・トリプル率・ダブル率・3 投あたりのマーク。10 投以上でヒット率がいちばん低いターゲットに「苦手」）、上がり目チャレンジのアウト方式・ルールごとの最高記録（ヒントあり・なし別）・段ごとの成功率・苦手な上がり目（2 回以上出て失敗のある数字）、シュートアウト・クリケットカウントアップの終えたゲームの数・最高・平均・合格ラインを超えた回数と最近のゲーム、フリースローのヒートマップ（`data_practice.js`。記録のないモードの欄は出さない）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
 
 ## 5. ディレクトリ構成
 
@@ -692,6 +696,9 @@ Count-Up の Stats のヒートマップ（もとの Analysis タブ）。ゲー
 | `parsePracticeHit()` / `isPracticeTargetHit()` / `summarizeTargetThrows()` / `summarizeTargetsByKey()` / `formatPracticeTarget()` | `practice_stats.js`：ターゲット練習のヒット・マークの判定と、ターゲット（数字とリングの指定）ごとの集計 |
 | `advancePracticeTarget()` / `renderTargetPicker()` / `renderTargetButtons()` / `updatePracticeBoardTarget()` | `practice.js`：ターゲット練習の順送り・ランダム、選択、ボタン、ボードの明るさ |
 | `getCheckoutRoutes()` / `getCheckoutDifficulty()` / `getCheckoutPool()` / `pickCheckoutQuestion()` / `computeCheckoutRun()` / `summarizeCheckoutRuns()` / `getCheckoutBest()` | `practice_checkout.js`：上がり目チャレンジの上がり方・難しさ・出題・挑戦の状態と結果。画面の操作は含まない |
+| `computeShootOut()` / `computeCricketCountUp()` / `computePracticeGame()` / `summarizePracticeGames()` / `summarizePracticeGameResults()` | `practice_games.js`：シュートアウト・クリケットカウントアップの点・マークの計算とゲームごとのまとめ、合格ラインの回数（`PRACTICE_GAME_PASS_LINES`）。画面の操作は含まない |
+| `startPracticeGame()` / `getPracticeGameState()` / `afterPracticeGameThrow()` / `renderPracticeGame()` | `practice.js`：シュートアウト・クリケットカウントアップのゲームの開始・状態・1 投ごとの知らせ・表示 |
+| `renderPracticeGameSection()` | `data_practice.js`：Stats の Practice のシュートアウト・クリケットカウントアップ |
 | `startCheckoutRun()` / `afterCheckoutThrow()` / `renderCheckoutPractice()` / `changeCheckoutRule()` | `practice.js`：上がり目チャレンジの挑戦の開始・1 投ごとの判定・表示・アウト方式とルール（Sudden / 3 Lives）の切り替え |
 | `addPracticeThrow()` / `undoPracticeThrow()` / `onBoardHit()` / `getBoardMarkerDarts()` / `requestPracticeWakeLock()` | `practice.js`：1 投の記録・取り消し、ボード入力の受け取りと印、Wake Lock |
 | `renderPracticeData()` / `drawPracticeBullChart()` | `data_practice.js`：データ画面の Stats の Practice |
@@ -792,6 +799,7 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 | `dartsGear` | LocalStorage | セッティング（登録したパーツと日ごとのセッティング。6.7） |
 | `dartsPracticeDB` / store `app` / key `practice:YYYY-MM-DD` | IndexedDB | 練習モードの記録（日ごとに 1 件。6.8）。使えないときは LocalStorage `dartsPracticeLocal` |
 | `dartsPracticeMode` / `dartsPracticeBullInput` | LocalStorage | 練習画面で最後に選んだモード（`"free"` / `"bull"` / `"target"`）・ブル練とターゲット練習の入力（`"board"` 初期値 / `"button"`） |
+| `dartsPracticeGames` | LocalStorage | シュートアウト・クリケットカウントアップの今のゲームの id（`{ shootout, crcu }`） |
 | `dartsPracticeCheckout` | LocalStorage | 上がり目チャレンジのアウト方式・ヒントの ON / OFF・ルール（ライフの数 1 / 3）・今の挑戦（`{ out, hint, lives, run: { id, out, lives, questions, hints } }`） |
 | `dartsPracticeTarget` | LocalStorage | ターゲット練習の設定（`{ preset: "cricket" \| "number", order: "fixed" \| "seq" \| "random", cricket, number, ring }`） |
 | `dartsDataGame` | LocalStorage | データ画面の Stats で最後に見ていたゲーム |
@@ -929,7 +937,7 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
 // 1 投
 {
   t: 1798540000000,   // 時刻（ms。同じ日の中で重ならない。バックアップの重複判定にも使う）
-  m: "bull",          // モード（"free" フリースロー / "bull" ブル練 / "target" ターゲット練習 / "checkout" 上がり目チャレンジ）
+  m: "bull",          // モード（"free" フリースロー / "bull" ブル練 / "target" ターゲット練習 / "checkout" 上がり目チャレンジ / "shootout" シュートアウト / "crcu" クリケットカウントアップ）
   h: "OB",            // 刺さった場所（"S20"・"T19"・"D16"・"OB"・"IB"・"MISS"）
   s: 50,              // 点（ブルは設定の Bull Mode で 50 / 25）
   i: "button",        // 入力（"board" / "button"）
@@ -938,6 +946,7 @@ PHOENIX の換算の元にした表（Rt16 / Rt30。01 の PPD とクリケッ�
   ru: 1798540000000, qi: 3, q: 81, r: 81, o: "master", hn: 0, lv: 3
                       // 上がり目チャレンジだけ：挑戦の id・何問目・出題・その投げの前の残り・アウト方式・ヒントを出していたか・ライフの数（Sudden は 1。無い古い記録も 1）。
                       // 成功・失敗・上がった数は記録から計算する（computeCheckoutRun()）
+  // シュートアウト・クリケットカウントアップは ru（ゲームの id）と rd（何ラウンド目。0 から）。点・マークは記録から計算する（computePracticeGame()）
 }
 ```
 
@@ -1037,14 +1046,14 @@ graph LR
 
 ## 11. 今後の拡張予定
 
-**練習モード**（4.6。2026.12.29 にフリースロー・ブル練・ターゲット練習・上がり目チャレンジを実装）
+**練習モード**（4.6。2026.12.29 にフリースロー・ブル練・ターゲット練習・上がり目チャレンジ、2026.12.31 にシュートアウト・クリケットカウントアップを実装）
 
 
 **ゲーム追加**
 
 - ハーフイット
-- シュートアウト
-- プロテストモード（内容は未定）
+- シュートアウト（2026.12.31 に練習モードとして実装。ゲーム画面のゲームにするかは未定）
+- プロテストモード：区分（JAPAN / JAPAN LADIES / PERFECT 男子 / PERFECT 女子）を選び、本番の順（JAPAN は SHOOT OUT → 01・CRICKET COUNT UP を 2 回ずつ）で進める本番シミュレーションと、種目ごとの練習。合否と基準との差、区分ごとの合格率・自己ベスト。種目の練習としてシュートアウト・クリケットカウントアップを先に実装した（4.6）。01 は既存の 01 にラウンドの上限で不合格にする判定を足す
 
 **機能追加**
 
@@ -1227,3 +1236,4 @@ graph LR
 | 2026.12.30 | メイン画面のバックアップの声かけ（「記録はまだありません」・保存のすすめ）をポップアップに。メニューの並びが声かけの有無で変わらないように。外を押すか閉じるで閉じ、アプリを開き直すまで出さない |
 | 2026.12.30 | お知らせの「ベータ準備」をやめ、報告を歓迎する文だけを「ご意見」として残す（β テストは行わない方向に） |
 | 2026.12.30 | メイン画面の下の表記「Darts Practice Beta 1」から Beta を外し「Darts Practice」に（β テストは行わない方向に。ほかにバージョン表記はない） |
+| 2026.12.31 | 練習モードにシュートアウト・クリケットカウントアップを追加（`practice_games.js`。プロテストの種目の練習）：8 ラウンド × 3 投、ボード入力、開いたエリア・今のラウンドの狙いをボードで示す、JAPAN / LADIES の合格ラインまでの差、24 投で結果。メイン画面の Practice を 6 つに、Stats の Practice に成績 |

@@ -133,6 +133,15 @@
             <span class="practice-entry-title">Checkout</span>
             <span class="practice-entry-sub">Today <b id="menuPracticeCheckout">0</b></span>
           </button>
+          <!-- プロテストの種目の練習。数字は今日終えたゲームの数 -->
+          <button type="button" class="practice-entry" data-link="practice.html?mode=shootout">
+            <span class="practice-entry-title">Shoot Out</span>
+            <span class="practice-entry-sub">Games <b id="menuPracticeShootout">0</b></span>
+          </button>
+          <button type="button" class="practice-entry" data-link="practice.html?mode=crcu">
+            <span class="practice-entry-title">Cricket CU</span>
+            <span class="practice-entry-sub">Games <b id="menuPracticeCrcu">0</b></span>
+          </button>
         </div>
       </section>
 
@@ -179,6 +188,7 @@
 
     <!-- 初期化（最後に読み込む） -->
     <script src="js/practice/practice_stats.js" defer></script>
+    <script src="js/practice/practice_games.js" defer></script>
     <script src="js/init/main.js" defer></script>
   </body>
 </html>

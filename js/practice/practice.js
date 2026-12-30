@@ -9,6 +9,8 @@
 //   上がり目チャレンジ（?mode=checkout）：出題された残り点数を 3 投以内に上がれたら次へ。何回続けて上がれるか（計算は practice_checkout.js）。
 //     入力はボード。アウト方式は初期値 Master Out（Open / Double にも変えられる）。上がり方のヒントは ON / OFF。
 //     ルールは Sudden（1 回の失敗で終わり）か 3 Lives（3 回まで失敗できる）
+//   シュートアウト（?mode=shootout）・クリケットカウントアップ（?mode=crcu）：プロテストの種目の練習。8 ラウンド × 3 投で 1 ゲーム
+//     （計算は practice_games.js）。入力はボード。途中で閉じても、開き直すと続きから
 // 記録の保存は storage.js の writePracticeDay()、集計は practice_stats.js。
 // 練習中は画面が消えないよう Wake Lock を使う（使えないブラウザでは何もしない）
 
@@ -16,6 +18,7 @@ const PRACTICE_MODE_KEY = "dartsPracticeMode"
 const PRACTICE_BULL_INPUT_KEY = "dartsPracticeBullInput"
 const PRACTICE_TARGET_KEY = "dartsPracticeTarget"
 const PRACTICE_CHECKOUT_KEY = "dartsPracticeCheckout"
+const PRACTICE_GAMES_KEY = "dartsPracticeGames"
 const PRACTICE_RECENT_COUNT = 12
 // 順送り・ランダムで次の数字に変えるまでの投数（1 ラウンド）
 const PRACTICE_TARGET_ROUND = 3
@@ -33,6 +36,8 @@ let practiceTargetRoundCount = 0
 // 上がり目チャレンジ：アウト方式・ヒントの ON / OFF・今の挑戦（id・アウト方式・出題の並び・ヒントを出した問題）
 //   挑戦の途中で閉じても、開き直すと続きから（LocalStorage に残す）
 let practiceCheckout = { out: "master", hint: false, lives: 1, run: null }
+// シュートアウト・クリケットカウントアップの今のゲームの id（LocalStorage に残し、開き直すと続きから）
+let practiceGames = { shootout: null, crcu: null }
 // Undo で戻せるのは今投げているラウンド（3 投）だけ。そのラウンドの投げの時刻と、ラウンドの見分け
 //   （モード・ターゲット・上がり目チャレンジの問題）。保存しない（開き直したら戻せない）
 const PRACTICE_UNDO_ROUND = 3
@@ -59,6 +64,11 @@ function readPracticePrefs() {
       lives: CHECKOUT_LIVES.includes(Number(checkout.lives)) ? Number(checkout.lives) : 1,
       run: checkout.run && Array.isArray(checkout.run.questions) && checkout.run.questions.length ? checkout.run : null
     }
+  } catch {}
+
+  try {
+    const games = JSON.parse(localStorage.getItem(PRACTICE_GAMES_KEY)) || {}
+    PRACTICE_GAME_MODES.forEach(mode => { practiceGames[mode] = Number(games[mode]) || null })
   } catch {}
 
   // ボード入力のブルの点（設定の Bull Mode。FAT は 50、セパレートは 25）
@@ -94,7 +104,7 @@ function getCurrentPracticeTarget() {
 }
 
 function getPracticeInput() {
-  return practiceMode === "free" || practiceMode === "checkout" ? "board" : practiceBullInput
+  return practiceMode === "bull" || practiceMode === "target" ? practiceBullInput : "board"
 }
 
 function savePracticeCheckout() {
@@ -105,6 +115,51 @@ function savePracticeCheckout() {
 function getTodayPracticeThrows() {
   const day = getPracticeDayKey(Date.now())
   return (readPracticeDays()[day] || []).filter(t => t.m === practiceMode)
+}
+
+
+// ===============================
+// ===== シュートアウト・クリケットカウントアップ =====
+// ===============================
+function isPracticeGameMode(mode = practiceMode) {
+  return PRACTICE_GAME_MODES.includes(mode)
+}
+
+function savePracticeGames() {
+  try { localStorage.setItem(PRACTICE_GAMES_KEY, JSON.stringify(practiceGames)) } catch {}
+}
+
+function startPracticeGame(mode = practiceMode) {
+  practiceGames[mode] = Date.now()
+  savePracticeGames()
+  resetPracticeUndoRound()
+}
+
+// 今のゲームの投げ（日をまたいでもよい。時刻順）
+function getPracticeGameThrows(mode = practiceMode) {
+  const id = practiceGames[mode]
+  if (!id) return []
+  return getPracticeThrows(mode).filter(t => t.ru === id)
+}
+
+function getPracticeGameState(mode = practiceMode) {
+  if (!practiceGames[mode]) startPracticeGame(mode)
+  return computePracticeGame(mode, getPracticeGameThrows(mode))
+}
+
+// 1 投ごとの知らせ：シュートアウトは開けたときの点、クリケットカウントアップはマーク。最後の 1 投で結果
+function afterPracticeGameThrow() {
+  const state = getPracticeGameState()
+  if (state.done) {
+    showPracticeToast(practiceMode === "shootout" ? `GAME  ${state.score.toLocaleString()}` : `GAME  ${state.marks} marks`)
+    return
+  }
+  const last = state.darts[state.darts.length - 1]
+  if (practiceMode === "shootout") {
+    showPracticeToast(last.score ? `${last.bonus ? "BULL ×21" : `×${last.rate}`}  +${last.score.toLocaleString()}` : "0")
+  } else {
+    showPracticeToast(last.marks ? `${last.marks} mark${last.marks > 1 ? "s" : ""}` : "0")
+  }
 }
 
 
@@ -169,6 +224,9 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
   // 上がり目チャレンジで終わったあとは、もう一度を押すまで入れない
   const checkoutBefore = practiceMode === "checkout" ? getCheckoutState() : null
   if (checkoutBefore && checkoutBefore.failed) return
+  // シュートアウト・クリケットカウントアップで 24 投投げたあとは、もう一度を押すまで入れない
+  const gameBefore = isPracticeGameMode() ? getPracticeGameState() : null
+  if (gameBefore && gameBefore.done) return
 
   const time = Date.now()
   const day = getPracticeDayKey(time)
@@ -197,6 +255,10 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
     record.hn = run.hints[checkoutBefore.qi] ? 1 : 0
     record.lv = run.lives || 1
   }
+  if (gameBefore) {
+    record.ru = practiceGames[practiceMode]
+    record.rd = getPracticeGameRound(gameBefore.count)
+  }
   if (boardTap) practiceBoardTaps[t] = boardTap
 
   throws.push(record)
@@ -204,6 +266,7 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
   notePracticeUndoRound(record)
   if (practiceMode === "target") advancePracticeTarget()
   if (checkoutBefore) afterCheckoutThrow(checkoutBefore)
+  if (gameBefore) afterPracticeGameThrow()
   requestPracticeWakeLock()
   renderPractice()
 }
@@ -248,6 +311,7 @@ function advancePracticeTarget() {
 // 投げがどのラウンドか（ターゲットや問題が変わったら別のラウンド）
 function getPracticeUndoKey(record) {
   if (record.m === "checkout") return `checkout:${record.ru}:${record.qi}`
+  if (isPracticeGameMode(record.m)) return `${record.m}:${record.ru}:${record.rd}`
   if (record.m === "target") return `target:${record.tg}:${record.rg}`
   return record.m
 }
@@ -323,6 +387,13 @@ function getBoardMarkerDarts() {
     const state = getCheckoutState()
     return state ? getCheckoutRunThrows().filter(t => t.qi === state.qi).map(t => ({ boardTap: practiceBoardTaps[t.t] || null })) : []
   }
+  // シュートアウト・クリケットカウントアップは今のラウンドで投げた分だけ
+  if (isPracticeGameMode()) {
+    const list = getPracticeGameThrows()
+    const state = computePracticeGame(practiceMode, list)
+    const shown = state.done ? list.slice(-3) : list.slice(state.round * 3)
+    return shown.map(t => ({ boardTap: practiceBoardTaps[t.t] || null }))
+  }
   return getTodayPracticeThrows()
     .slice(-3)
     .map(t => ({ boardTap: practiceBoardTaps[t.t] || null }))
@@ -357,7 +428,13 @@ function renderPractice() {
   const d = new Date()
   document.getElementById("practiceToday").textContent = `Today · ${d.getMonth() + 1}/${d.getDate()}`
 
-  if (practiceMode === "checkout") {
+  if (isPracticeGameMode()) {
+    renderPracticeGame()
+    document.getElementById("practiceUndo").disabled = !getPracticeUndoTarget()
+    updatePracticeBoardTarget()
+    if (typeof renderBoardMarkers === "function") renderBoardMarkers()
+    return
+  } else if (practiceMode === "checkout") {
     renderCheckoutPractice()
   } else if (practiceMode === "target") {
     renderTargetPicker()
@@ -518,6 +595,86 @@ function renderCheckoutPractice() {
   `
 }
 
+// シュートアウト・クリケットカウントアップ：左に点・ラウンド・最高と合格の目安、入力の上に今のラウンド、終わったら結果
+function renderPracticeGame() {
+  const mode = practiceMode
+  const state = getPracticeGameState()
+  const games = summarizePracticeGames(mode, getPracticeThrows(mode))
+  const best = summarizePracticeGameResults(mode, games.filter(g => g.ru !== practiceGames[mode])).best
+  const lines = PRACTICE_GAME_PASS_LINES[mode]
+  const shoot = mode === "shootout"
+  const fmt = v => v.toLocaleString()
+  const unit = shoot ? "" : " marks"
+
+  // 左：合格の目安と、シュートアウトは 21 エリアの開き具合
+  const panel = document.getElementById("practiceGamePanel")
+  const areas = shoot ? `
+    <div class="practice-game-areas" aria-label="開いたエリア">
+      ${SHOOTOUT_AREAS.map(n => `<span class="${state.opened.includes(n) ? "open" : ""}">${n === 25 ? "Bull" : n}</span>`).join("")}
+    </div>
+  ` : `
+    <div class="practice-game-areas crcu" aria-label="ラウンドごとの狙い">
+      ${CRCU_ROUND_TARGETS.map((n, i) => `<span class="${i < state.round || state.done ? "open" : i === state.round ? "now" : ""}"><small>R${i + 1}</small>${n === 0 ? "Any" : n === 25 ? "Bull" : n}<b>${i < state.round || state.done || (i === state.round && state.count % 3) ? state.rounds[i] : ""}</b></span>`).join("")}
+    </div>
+  `
+  panel.innerHTML = `
+    ${areas}
+    <p class="practice-game-lines">${lines.map(l => `${l.label} ${fmt(l.value)}${unit}${l.note ? `（${l.note}）` : ""}`).join(" · ")}<br><small>プロテストの基準は ${PRO_TEST_CHECKED} に確認したもの（変わることがあります）</small></p>
+  `
+
+  const roundText = state.done ? "Finish" : `${state.round + 1} / ${PRACTICE_GAME_ROUNDS}`
+  document.getElementById("practiceStats").innerHTML = shoot ? [
+    practiceStatHtml("Score", fmt(state.score), `Round ${roundText}`, true),
+    practiceStatHtml("Best", fmt(Math.max(best, state.done ? state.score : 0)), `${games.filter(g => g.done).length} ゲーム`, true),
+    practiceStatHtml("Opened", `${state.opened.length}<small> / 21</small>`, state.bonus ? "ブルチャレンジ中（× 21）" : `次に開けると × ${state.nextRate}`),
+    practiceStatHtml("JAPAN", state.score >= lines[0].value ? "OK" : fmt(lines[0].value - state.score), state.score >= lines[0].value ? "5,500 点を超えました" : "5,500 点まであと")
+  ].join("") : [
+    practiceStatHtml("Marks", state.marks, `Round ${roundText}`, true),
+    practiceStatHtml("Stats", state.stats.toFixed(2), "マーク ÷ 8 ラウンド", true),
+    practiceStatHtml("Best", Math.max(best, state.done ? state.marks : 0), `${games.filter(g => g.done).length} ゲーム`),
+    practiceStatHtml("JAPAN", state.marks >= lines[0].value ? "OK" : lines[0].value - state.marks, state.marks >= lines[0].value ? "41 マークを超えました" : "41 マークまであと")
+  ].join("")
+
+  // 直前：ラウンドごとの点・マーク
+  const played = state.done ? PRACTICE_GAME_ROUNDS : state.round + (state.count % 3 ? 1 : 0)
+  document.getElementById("practiceRecent").innerHTML = played
+    ? state.rounds.slice(0, played).map((v, i) => `<span class="practice-chip${v ? " bull" : " miss"}">R${i + 1} ${fmt(v)}</span>`).reverse().join("")
+    : '<span class="practice-empty">投げると、ここにラウンドごとの点が出ます（1 投ごとに自動で保存）</span>'
+
+  const label = document.getElementById("practiceGameLabel")
+  const result = document.getElementById("practiceGameResult")
+  if (state.done) {
+    label.innerHTML = ""
+    const isBest = state.score > best && state.score > 0
+    result.hidden = false
+    result.innerHTML = `
+      <span class="practice-checkout-result-title">${shoot ? "SHOOT OUT" : "CRICKET COUNT-UP"}</span>
+      <strong>${fmt(state.score)} <small>${shoot ? "点" : `マーク · スタッツ ${state.stats.toFixed(2)}`}</small></strong>
+      <span class="practice-game-pass">${lines.map(l => state.score >= l.value
+        ? `<b class="ok">${l.label} 合格ライン</b>`
+        : `<b>${l.label} あと ${fmt(l.value - state.score)}${shoot ? " 点" : " マーク"}</b>`).join("")}</span>
+      <span class="practice-checkout-result-best">${isBest ? "新記録！" : `Best ${fmt(best)}`}</span>
+      <button type="button" class="practice-checkout-retry" data-game-retry>もう一度</button>
+    `
+    return
+  }
+  result.hidden = true
+  result.innerHTML = ""
+  const inRound = state.count % 3
+  const dots = Array.from({ length: 3 }, (_, i) => `<i class="${i < inRound ? "used" : ""}"></i>`).join("")
+  const big = shoot ? (state.bonus ? "Bull ×21" : `×${state.nextRate}`) : formatCricketCountUpTarget(state.target)
+  const sub = shoot
+    ? (state.bonus ? "全部開きました。ブルに入るたびに × 21" : "まだ開いていないエリアを狙う（暗いエリアは開いています）")
+    : (state.target === 0 ? "最終ラウンド：15〜20・ブルのどれでも" : "このラウンドの狙い")
+  label.innerHTML = `
+    <span class="practice-checkout-left">${big}</span>
+    <span class="practice-checkout-meta">
+      <span class="practice-checkout-dots" aria-label="このラウンドで投げた本数">${dots}</span>
+      <span>Round ${state.round + 1} / ${PRACTICE_GAME_ROUNDS} · ${sub}</span>
+    </span>
+  `
+}
+
 // ターゲットの選択：Cricket（固定・順送り・ランダムと 20〜15・ブル）/ Number（1〜20・ブルとリング）
 function renderTargetPicker() {
   const box = document.getElementById("practiceTargetPicker")
@@ -574,6 +731,16 @@ function renderTargetButtons() {
 function updatePracticeBoardTarget() {
   const svg = document.querySelector("#practiceBoard .board-svg")
   if (!svg) return
+  // シュートアウト：開いたエリアを暗く。クリケットカウントアップ：今のラウンドの狙いだけ明るく
+  if (isPracticeGameMode()) {
+    const state = computePracticeGame(practiceMode, getPracticeGameThrows())
+    const isOff = num => practiceMode === "shootout"
+      ? (state.bonus ? num !== 25 : state.opened.includes(num))
+      : (state.target === 0 ? !CRCU_ANY_TARGETS.includes(num) : num !== state.target)
+    svg.querySelectorAll(".seg").forEach(seg => seg.classList.toggle("practice-off", !state.done && isOff(Number(seg.dataset.num))))
+    svg.querySelectorAll(".board-number").forEach(el => el.classList.toggle("practice-off", !state.done && isOff(Number(el.dataset.num))))
+    return
+  }
   const on = practiceMode === "target"
   const { tg, rg } = getCurrentPracticeTarget()
   svg.querySelectorAll(".seg").forEach(seg => {
@@ -718,6 +885,13 @@ async function initPracticePage() {
     const score = hit === "OB" ? (bullMode === "fat" ? 50 : 25) : parsed ? (parsed.num === 25 ? 50 : parsed.num * { S: 1, D: 2, T: 3 }[parsed.ring]) : 0
     addPracticeThrow(hit, score, "button")
     showPracticeToast(formatPracticeHit(hit))
+  })
+
+  // シュートアウト・クリケットカウントアップ：もう一度
+  document.getElementById("practiceGameResult").addEventListener("click", e => {
+    if (!(e.target instanceof Element) || !e.target.closest("[data-game-retry]")) return
+    startPracticeGame()
+    renderPractice()
   })
 
   document.getElementById("practiceUndo").addEventListener("click", undoPracticeThrow)

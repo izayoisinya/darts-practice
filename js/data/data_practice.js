@@ -27,12 +27,14 @@ function renderPracticeData() {
   const freeThrows = getPracticeThrows("free", days)
   const targetThrows = getPracticeThrows("target", days)
   const checkoutThrows = getPracticeThrows("checkout", days)
+  const shootoutThrows = getPracticeThrows("shootout", days)
+  const crcuThrows = getPracticeThrows("crcu", days)
 
-  if (!bullThrows.length && !freeThrows.length && !targetThrows.length && !checkoutThrows.length) {
+  if (!bullThrows.length && !freeThrows.length && !targetThrows.length && !checkoutThrows.length && !shootoutThrows.length && !crcuThrows.length) {
     panel.innerHTML = `
       <section class="data-summary-section">
         <h3 class="data-section-title">Practice</h3>
-        <p>練習モードの記録はまだありません。メインメニューの Practice から、フリースロー・ブル練・ターゲット練習・上がり目チャレンジを始めると、1 投ごとに記録されます。</p>
+        <p>練習モードの記録はまだありません。メインメニューの Practice から、フリースロー・ブル練・ターゲット練習・上がり目チャレンジ・シュートアウト・クリケットカウントアップを始めると、1 投ごとに記録されます。</p>
         <button type="button" class="z1-play" onclick="location.href = 'practice.html?mode=bull'">ブル練を始める</button>
       </section>
     `
@@ -101,12 +103,60 @@ function renderPracticeData() {
         </div>
       </section>
     ` : ""}
+    ${shootoutThrows.length ? renderPracticeGameSection("shootout", shootoutThrows) : ""}
+    ${crcuThrows.length ? renderPracticeGameSection("crcu", crcuThrows) : ""}
     ${checkoutThrows.length ? renderPracticeCheckoutSection(checkoutThrows) : ""}
     ${targetThrows.length ? renderPracticeTargetSection(targetThrows) : ""}
     ${free.withPos ? renderPracticeHeatmapSection(freeThrows) : ""}
   `
 
   requestAnimationFrame(() => drawPracticeCharts())
+}
+
+// シュートアウト・クリケットカウントアップ：終えたゲームの数・最高・平均・プロテストの基準を超えた回数と、最近のゲーム
+function renderPracticeGameSection(mode, throws) {
+  const games = summarizePracticeGames(mode, throws).filter(g => g.done)
+  const title = mode === "shootout" ? "Shoot Out" : "Cricket Count-Up"
+  if (!games.length) {
+    return `
+      <section class="data-summary-section">
+        <h3 class="data-section-title">${title}</h3>
+        <p class="z1-note">まだ最後（8 ラウンド）まで投げたゲームがありません。</p>
+      </section>
+    `
+  }
+  const s = summarizePracticeGameResults(mode, games)
+  const shoot = mode === "shootout"
+  const fmt = v => shoot ? Math.round(v).toLocaleString() : v.toFixed(1)
+  const card = (label, value) => `<div class="data-card"><span class="data-title">${label}</span><span class="data-value">${value}</span></div>`
+  return `
+    <section class="data-summary-section">
+      <h3 class="data-section-title">${title}</h3>
+      <div class="z1-stat-cards">
+        ${card("Games", games.length)}
+        ${card(shoot ? "Best" : "Best Marks", s.best.toLocaleString())}
+        ${card(shoot ? "Average" : "Avg Marks", fmt(s.average))}
+        ${shoot ? "" : card("Avg Stats", (s.average / PRACTICE_GAME_ROUNDS).toFixed(2))}
+        ${s.passes.map(p => card(`${p.label} ${p.value.toLocaleString()}+`, `${p.count} <small>(${(p.count / games.length * 100).toFixed(0)}%)</small>`)).join("")}
+      </div>
+      <div class="practice-day-table">
+        <div class="practice-day-row head"><span>Day</span><span>${shoot ? "Score" : "Marks"}</span><span>${shoot ? "Opened" : "Stats"}</span><span>Pass</span></div>
+        ${games.slice(0, 8).map(g => {
+          const d = new Date(g.time)
+          const pass = s.passes.filter(p => g.score >= p.value).map(p => p.label)[0] || "-"
+          return `
+            <div class="practice-day-row">
+              <span>${d.getMonth() + 1}/${d.getDate()}</span>
+              <span>${g.score.toLocaleString()}</span>
+              <span>${shoot ? `${g.result.opened.length}/21` : g.result.stats.toFixed(2)}</span>
+              <span>${pass}</span>
+            </div>
+          `
+        }).join("")}
+      </div>
+      <p class="z1-note">${shoot ? "JAPAN は 5,500 点以上、LADIES は 4,500 点以上" : "JAPAN は 41 マーク（スタッツ 5.1）以上、LADIES は 28 マーク（スタッツ 3.5）以上"}がプロテストの合格ライン（${PRO_TEST_CHECKED} に確認。変わることがあります）。8 ラウンドまで投げたゲームだけを数えています。</p>
+    </section>
+  `
 }
 
 // 上がり目チャレンジ：アウト方式ごとの最高記録、段ごとの成功率、苦手な上がり目（2 回以上出た数字で成功率の低い順）

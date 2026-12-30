@@ -44,8 +44,6 @@
     <main class="menu-container">
       <!-- 左列：ゲーム（CountUp / 01 / Cricket を同じ大きさで並べる）と操作 -->
       <div class="menu-col menu-col-main">
-      <!-- バックアップの声かけ（backup_ui.js の renderBackupReminder()。保存を勧めるときと、記録が 0 件のときだけ出す） -->
-      <section id="backupReminder" class="backup-reminder" hidden></section>
       <section class="games-panel">
         <p class="section-label">Games</p>
         <!-- 各ゲームのカード。数字はそのゲームの記録のまとめ（main.js の initMenuSummary()） -->
@@ -165,6 +163,11 @@
     <footer class="footer">
       <span>Darts Practice Beta 1</span>
     </footer>
+
+    <!-- バックアップの声かけ（ポップアップ。backup_ui.js の renderBackupReminder()。保存を勧めるときと、記録が 0 件のときだけ出す） -->
+    <div id="backupReminderPopup" class="backup-popup" hidden>
+      <section id="backupReminder" class="backup-reminder" role="dialog" aria-modal="true" aria-label="バックアップ"></section>
+    </div>
 
     <!-- コア機能（最初に読み込む） -->
     <script src="js/core/state.js" defer></script>

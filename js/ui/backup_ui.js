@@ -190,10 +190,29 @@ async function requestPersistentStorage() {
 // ===============================
 // ===== メニュー画面のお知らせ =====
 // ===============================
+// ポップアップを閉じた（外を押した・閉じる）ら、アプリを開き直すまで出さない（sessionStorage）
+const BACKUP_POPUP_CLOSED_KEY = "dartsBackupPopupClosed"
+
+function isBackupPopupClosed() {
+  try { return sessionStorage.getItem(BACKUP_POPUP_CLOSED_KEY) === "1" } catch { return false }
+}
+
+function closeBackupPopup() {
+  try { sessionStorage.setItem(BACKUP_POPUP_CLOSED_KEY, "1") } catch {}
+  const popup = document.getElementById("backupReminderPopup")
+  if (popup) popup.hidden = true
+}
+
 function renderBackupReminder() {
 
   const box = document.getElementById("backupReminder")
-  if (!box) return
+  const popup = document.getElementById("backupReminderPopup")
+  if (!box || !popup) return
+
+  if (isBackupPopupClosed()) {
+    popup.hidden = true
+    return
+  }
 
   const count = getSavedGameCount()
 
@@ -206,16 +225,17 @@ function renderBackupReminder() {
         <span>以前のバックアップファイルがあれば、設定の「読み込み」から記録を戻せます。</span>
       </div>
       <div class="backup-reminder-actions">
-        <button type="button" data-backup-open>読み込みへ</button>
+        <button type="button" class="primary" data-backup-open>読み込みへ</button>
+        <button type="button" data-backup-close>閉じる</button>
       </div>
     `
-    box.hidden = false
+    popup.hidden = false
     return
   }
 
   const reminder = getBackupReminder()
   if (!reminder) {
-    box.hidden = true
+    popup.hidden = true
     box.innerHTML = ""
     return
   }
@@ -231,18 +251,25 @@ function renderBackupReminder() {
       <button type="button" data-backup-later>あとで</button>
     </div>
   `
-  box.hidden = false
+  popup.hidden = false
 }
 
 function initBackupReminder() {
 
   const box = document.getElementById("backupReminder")
-  if (!box || box.dataset.ready) return
+  const popup = document.getElementById("backupReminderPopup")
+  if (!box || !popup || box.dataset.ready) return
   box.dataset.ready = "1"
 
-  box.addEventListener("click", async e => {
+  popup.addEventListener("click", async e => {
     const target = e.target instanceof Element ? e.target : null
     if (!target) return
+
+    // 外（暗くした所）か「閉じる」を押したら閉じる
+    if (target === popup || target.closest("[data-backup-close]")) {
+      closeBackupPopup()
+      return
+    }
 
     if (target.closest("[data-backup-open]")) {
       location.href = "settings.html#backup"

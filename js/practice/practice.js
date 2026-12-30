@@ -11,6 +11,7 @@
 //     ルールは Sudden（1 回の失敗で終わり）か 3 Lives（3 回まで失敗できる）
 //   シュートアウト（?mode=shootout）・クリケットカウントアップ（?mode=crcu）：プロテストの種目の練習。8 ラウンド × 3 投で 1 ゲーム
 //     （計算は practice_games.js）。入力はボード。途中で閉じても、開き直すと続きから
+//   プロテストモード（?mode=protest）：区分ごとの実技を本番の流れ（Exam）か種目ごと（Drill）で。画面は practice_protest_ui.js、計算は practice_protest.js
 // 記録の保存は storage.js の writePracticeDay()、集計は practice_stats.js。
 // 練習中は画面が消えないよう Wake Lock を使う（使えないブラウザでは何もしない）
 
@@ -70,6 +71,8 @@ function readPracticePrefs() {
     const games = JSON.parse(localStorage.getItem(PRACTICE_GAMES_KEY)) || {}
     PRACTICE_GAME_MODES.forEach(mode => { practiceGames[mode] = Number(games[mode]) || null })
   } catch {}
+
+  if (typeof readProTestPrefs === "function") readProTestPrefs()
 
   // ボード入力のブルの点（設定の Bull Mode。FAT は 50、セパレートは 25）
   try {
@@ -227,6 +230,10 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
   // シュートアウト・クリケットカウントアップで 24 投投げたあとは、もう一度を押すまで入れない
   const gameBefore = isPracticeGameMode() ? getPracticeGameState() : null
   if (gameBefore && gameBefore.done) return
+  // プロテストモード：ゲームを終えたら次へを押すまで入れない。点は区分・種目のブルの決まりで付け直す
+  const proTestBefore = practiceMode === "protest" ? getProTestState() : null
+  if (proTestBefore && proTestBefore.done) return
+  if (proTestBefore) score = getProTestScoreFor(hit)
 
   const time = Date.now()
   const day = getPracticeDayKey(time)
@@ -255,6 +262,7 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
     record.hn = run.hints[checkoutBefore.qi] ? 1 : 0
     record.lv = run.lives || 1
   }
+  if (proTestBefore) Object.assign(record, getProTestRecordFields(proTestBefore))
   if (gameBefore) {
     record.ru = practiceGames[practiceMode]
     record.rd = getPracticeGameRound(gameBefore.count)
@@ -267,6 +275,7 @@ function addPracticeThrow(hit, score, input, pos = null, boardTap = null) {
   if (practiceMode === "target") advancePracticeTarget()
   if (checkoutBefore) afterCheckoutThrow(checkoutBefore)
   if (gameBefore) afterPracticeGameThrow()
+  if (proTestBefore) afterProTestThrow()
   requestPracticeWakeLock()
   renderPractice()
 }
@@ -311,7 +320,7 @@ function advancePracticeTarget() {
 // 投げがどのラウンドか（ターゲットや問題が変わったら別のラウンド）
 function getPracticeUndoKey(record) {
   if (record.m === "checkout") return `checkout:${record.ru}:${record.qi}`
-  if (isPracticeGameMode(record.m)) return `${record.m}:${record.ru}:${record.rd}`
+  if (isPracticeGameMode(record.m) || record.m === "protest") return `${record.m}:${record.ru}:${record.rd}`
   if (record.m === "target") return `target:${record.tg}:${record.rg}`
   return record.m
 }
@@ -387,6 +396,7 @@ function getBoardMarkerDarts() {
     const state = getCheckoutState()
     return state ? getCheckoutRunThrows().filter(t => t.qi === state.qi).map(t => ({ boardTap: practiceBoardTaps[t.t] || null })) : []
   }
+  if (practiceMode === "protest") return getProTestMarkerThrows().map(t => ({ boardTap: practiceBoardTaps[t.t] || null }))
   // シュートアウト・クリケットカウントアップは今のラウンドで投げた分だけ
   if (isPracticeGameMode()) {
     const list = getPracticeGameThrows()
@@ -428,6 +438,13 @@ function renderPractice() {
   const d = new Date()
   document.getElementById("practiceToday").textContent = `Today · ${d.getMonth() + 1}/${d.getDate()}`
 
+  if (practiceMode === "protest") {
+    renderProTest()
+    document.getElementById("practiceUndo").disabled = !getPracticeUndoTarget()
+    updatePracticeBoardTarget()
+    if (typeof renderBoardMarkers === "function") renderBoardMarkers()
+    return
+  }
   if (isPracticeGameMode()) {
     renderPracticeGame()
     document.getElementById("practiceUndo").disabled = !getPracticeUndoTarget()
@@ -731,6 +748,10 @@ function renderTargetButtons() {
 function updatePracticeBoardTarget() {
   const svg = document.querySelector("#practiceBoard .board-svg")
   if (!svg) return
+  if (practiceMode === "protest") {
+    updateProTestBoard(svg)
+    return
+  }
   // シュートアウト：開いたエリアを暗く。クリケットカウントアップ：今のラウンドの狙いだけ明るく
   if (isPracticeGameMode()) {
     const state = computePracticeGame(practiceMode, getPracticeGameThrows())
@@ -809,6 +830,12 @@ function setPracticeMode(mode) {
   history.replaceState(null, "", `practice.html?mode=${mode}`)
   renderPracticeInput()
   renderPractice()
+  // ヘッダーのボタンが横にスクロールするとき、選んだモードが見えるようにする
+  const active = document.querySelector(`.practice-header [data-practice-mode="${mode}"]`)
+  if (active && active.parentElement) {
+    const tabs = active.parentElement
+    tabs.scrollLeft = Math.max(0, active.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2)
+  }
 }
 
 // ターゲットの選択を変えたとき（ラウンドの数え直し・ボードの明るさも合わせる）
@@ -893,6 +920,8 @@ async function initPracticePage() {
     startPracticeGame()
     renderPractice()
   })
+
+  if (typeof initProTestEvents === "function") initProTestEvents()
 
   document.getElementById("practiceUndo").addEventListener("click", undoPracticeThrow)
 

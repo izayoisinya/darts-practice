@@ -29,8 +29,9 @@ function renderPracticeData() {
   const checkoutThrows = getPracticeThrows("checkout", days)
   const shootoutThrows = getPracticeThrows("shootout", days)
   const crcuThrows = getPracticeThrows("crcu", days)
+  const proTestThrows = getPracticeThrows("protest", days)
 
-  if (!bullThrows.length && !freeThrows.length && !targetThrows.length && !checkoutThrows.length && !shootoutThrows.length && !crcuThrows.length) {
+  if (!bullThrows.length && !freeThrows.length && !targetThrows.length && !checkoutThrows.length && !shootoutThrows.length && !crcuThrows.length && !proTestThrows.length) {
     panel.innerHTML = `
       <section class="data-summary-section">
         <h3 class="data-section-title">Practice</h3>
@@ -103,6 +104,7 @@ function renderPracticeData() {
         </div>
       </section>
     ` : ""}
+    ${proTestThrows.length ? renderPracticeProTestSection(proTestThrows) : ""}
     ${shootoutThrows.length ? renderPracticeGameSection("shootout", shootoutThrows) : ""}
     ${crcuThrows.length ? renderPracticeGameSection("crcu", crcuThrows) : ""}
     ${checkoutThrows.length ? renderPracticeCheckoutSection(checkoutThrows) : ""}
@@ -111,6 +113,53 @@ function renderPracticeData() {
   `
 
   requestAnimationFrame(() => drawPracticeCharts())
+}
+
+// プロテストモード：区分ごとの Exam の回数・合格、種目ごとの回数・合格率・最高、最近の Exam
+function renderPracticeProTestSection(throws) {
+  const games = groupProTestGames(throws)
+  const exams = summarizeProTestExams(games)
+  const events = summarizeProTestEvents(games)
+  const examRows = PRO_TEST_DIVISION_KEYS.map(dv => {
+    const list = exams.filter(e => e.dv === dv)
+    return list.length ? { dv, total: list.length, pass: list.filter(e => e.exam.pass).length } : null
+  }).filter(Boolean)
+  const best = row => {
+    if (row.best === null) return "-"
+    if (row.ev === "shootout") return row.best.toLocaleString()
+    if (row.ev === "crcu") return `${row.best} (${(row.best / 8).toFixed(2)})`
+    return `${row.best}R`
+  }
+  return `
+    <section class="data-summary-section stats-wide">
+      <h3 class="data-section-title">Pro Test</h3>
+      ${examRows.length ? `
+      <div class="practice-day-table">
+        <div class="practice-day-row head"><span>Exam</span><span>Tries</span><span>Pass</span><span>Rate</span></div>
+        ${examRows.map(r => `
+          <div class="practice-day-row">
+            <span>${PRO_TEST_DIVISIONS[r.dv].label}</span>
+            <span>${r.total}</span>
+            <span>${r.pass}</span>
+            <span>${(r.pass / r.total * 100).toFixed(0)}%</span>
+          </div>
+        `).join("")}
+      </div>` : ""}
+      ${events.length ? `
+      <div class="practice-day-table">
+        <div class="practice-day-row head"><span>Event</span><span>Games</span><span>Pass</span><span>Best</span></div>
+        ${events.map(r => `
+          <div class="practice-day-row">
+            <span>${PRO_TEST_DIVISIONS[r.dv].label} · ${r.ev === "01" || r.ev === "perfect" ? PRO_TEST_DIVISIONS[r.dv].zeroOne.start : PRO_TEST_EVENT_LABELS[r.ev]}</span>
+            <span>${r.games}</span>
+            <span>${r.pass} (${(r.pass / r.games * 100).toFixed(0)}%)</span>
+            <span>${best(r)}</span>
+          </div>
+        `).join("")}
+      </div>` : ""}
+      <p class="z1-note">Exam は本番の流れで投げた回（途中でやめた回も 1 回）。種目は Exam と Drill の両方を、最後まで投げたゲームだけ数えています。01 の Best は上がったラウンドの少なさ。基準は ${PRO_TEST_CHECKED} に確認したもの（変わることがあります）。</p>
+    </section>
+  `
 }
 
 // シュートアウト・クリケットカウントアップ：終えたゲームの数・最高・平均・プロテストの基準を超えた回数と、最近のゲーム

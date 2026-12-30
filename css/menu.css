@@ -679,7 +679,20 @@ body.page-menu::before {
 /* ============================== */
 /* PRACTICE（練習モードの入口。practice.html） */
 /* ============================== */
-/* 6 つ（Free Throw・Bull・Target・Checkout・Shoot Out・Cricket CU）を 3 つずつ 2 段 */
+/* 6 つ（Free Throw・Bull・Target・Checkout・Shoot Out・Cricket CU）を 3 つずつ 2 段。Pro Test は下に横いっぱい */
+.practice-entry.practice-entry-protest {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  border-color: rgba(255, 213, 79, 0.45);
+  background: rgba(255, 213, 79, 0.08);
+}
+
+.practice-entry-protest .practice-entry-title {
+  color: #ffd54f;
+}
+
 .practice-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

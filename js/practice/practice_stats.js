@@ -5,7 +5,7 @@
 // 練習画面（practice.js）とデータ画面（data_practice.js）で使う。
 // 集計はモードごとが原則（フリースローは狙いが分からないので、ブル練のブル率には混ぜない）
 
-const PRACTICE_MODE_LABELS = { free: "Free Throw", bull: "Bull", target: "Target", checkout: "Checkout", shootout: "Shoot Out", crcu: "Cricket CU" }
+const PRACTICE_MODE_LABELS = { free: "Free Throw", bull: "Bull", target: "Target", checkout: "Checkout", shootout: "Shoot Out", crcu: "Cricket CU", protest: "Pro Test" }
 
 // ターゲット練習のクリケットナンバー（順送りはこの順。25 はブル）
 const PRACTICE_CRICKET_TARGETS = [20, 19, 18, 17, 16, 15, 25]
@@ -157,7 +157,7 @@ function summarizeTargetsByKey(throws) {
 
 // その日のモードごとの投数（{ free: n, bull: n, target: n }）
 function countPracticeDayThrows(dayThrows) {
-  const counts = { free: 0, bull: 0, target: 0, checkout: 0, shootout: 0, crcu: 0 }
+  const counts = { free: 0, bull: 0, target: 0, checkout: 0, shootout: 0, crcu: 0, protest: 0 }
   ;(dayThrows || []).forEach(t => {
     if (counts[t.m] !== undefined) counts[t.m]++
   })

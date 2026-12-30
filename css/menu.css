@@ -533,34 +533,15 @@ body.page-menu::before {
 }
 
 /* スマホ横：左にゲーム、右に練習、下にユーティリティ（バックアップの声かけは上に横いっぱい） */
-/* 行は「声かけ・ゲームと練習・ユーティリティ」。余った高さはゲームと練習が使う。
-   声かけが無いときに上に隙間ができないよう、行の間は gap でなく margin で空ける */
+/* 行は「ゲームと練習・ユーティリティ」。余った高さはゲームと練習が使う */
 .phone.landscape .menu-col-main {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(auto, 1fr) auto;
-  gap: 0 12px;
-}
-
-.phone.landscape .backup-reminder {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  margin-bottom: 12px;
-}
-
-.phone.landscape .games-panel,
-.phone.landscape .practice-panel-menu {
-  grid-row: 2;
+  grid-template-rows: minmax(auto, 1fr) auto;
 }
 
 .phone.landscape .utility-panel {
   grid-column: 1 / -1;
-  grid-row: 3;
-  margin-top: 12px;
-}
-
-.phone.landscape .backup-reminder[hidden] {
-  display: none;
 }
 
 .phone.landscape .games-panel,
@@ -606,26 +587,42 @@ body.page-menu::before {
 /* ============================== */
 /* BACKUP REMINDER（backup_ui.js） */
 /* ============================== */
-/* 前回のバックアップから記録が増えたら保存を勧める。記録が 0 件のときは、バックアップから戻す方法を案内する */
-.backup-reminder {
+/* 前回のバックアップから記録が増えたら保存を勧める。記録が 0 件のときは、バックアップから戻す方法を案内する。
+   画面の並びを変えないよう、ポップアップで出す（外を押すと閉じる） */
+.backup-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 196, 64, 0.45);
-  background: linear-gradient(150deg, rgba(255, 196, 64, 0.14) 0%, #141820 70%);
+  justify-content: center;
+  padding: 16px var(--gutter-right, 16px) 16px var(--gutter-left, 16px);
+  background: rgba(0, 0, 0, 0.6);
 }
 
-.backup-reminder[hidden] {
+.backup-popup[hidden] {
   display: none;
+}
+
+.backup-reminder {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  max-width: 460px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 196, 64, 0.45);
+  background-color: #141820;
+  background-image: linear-gradient(150deg, rgba(255, 196, 64, 0.14) 0%, #141820 70%);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
 .backup-reminder.empty,
 .backup-reminder.done {
   border-color: rgb(var(--accent-rgb) / 0.4);
-  background: linear-gradient(150deg, rgb(var(--accent-rgb) / 0.12) 0%, #141820 70%);
+  background-image: linear-gradient(150deg, rgb(var(--accent-rgb) / 0.12) 0%, #141820 70%);
 }
 
 .backup-reminder-text {
@@ -637,7 +634,7 @@ body.page-menu::before {
 }
 
 .backup-reminder-text strong {
-  font-size: 14px;
+  font-size: 17px;
   color: #ffd772;
 }
 
@@ -647,7 +644,7 @@ body.page-menu::before {
 }
 
 .backup-reminder-text span {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -659,7 +656,8 @@ body.page-menu::before {
 }
 
 .backup-reminder-actions button {
-  min-height: 40px;
+  flex: 1;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
   font-size: 13px;
@@ -673,15 +671,12 @@ body.page-menu::before {
   color: #ffd772;
 }
 
-/* スマホ縦：ボタンは文の下に並べる */
-.phone.portrait .backup-reminder {
-  flex-direction: column;
-  align-items: stretch;
+.backup-reminder.empty .backup-reminder-actions button.primary {
+  border-color: var(--accent);
+  background: rgb(var(--accent-rgb) / 0.18);
+  color: var(--accent);
 }
 
-.phone.portrait .backup-reminder-actions button {
-  flex: 1;
-}
 
 
 /* ============================== */

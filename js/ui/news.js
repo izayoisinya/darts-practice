@@ -504,6 +504,11 @@ const INFO_CONTENT = {
       date: "2026/12/31",
       badge: "機能追加",
       text: "練習モードにシュートアウト（Shoot Out）とクリケットカウントアップ（Cricket CU）を追加しました。プロテストの実技の種目の練習用です。8 ラウンドで、開いたエリアや今のラウンドの狙いをボードで示し、JAPAN・LADIES の合格ラインまであと何点（何マーク）かを出します。データ画面の Stats の Practice で成績が見られます。"
+    },
+    {
+      date: "2026/12/31",
+      badge: "機能追加",
+      text: "練習モードにプロテストモード（Pro Test）を追加しました。JAPAN・JAPAN LADIES・PERFECT 男子・PERFECT 女子の実技を、本番の流れ（Exam：JAPAN は SHOOT OUT に合格してから 01 と CRICKET COUNT UP を 2 回ずつ、PERFECT は 501 を 5 レグ）か種目ごと（Drill）で試せます。合否と基準との差を出し、データ画面で区分ごとの合格率が見られます。基準は 2026 年 12 月に確認したもので、変わることがあります。"
     }
   ],
   notice: [
@@ -532,7 +537,7 @@ const INFO_CONTENT = {
     {
       date: "予定",
       badge: "ゲーム",
-      text: "Half-it などのゲームと、プロテストの区分（JAPAN・PERFECT など）ごとに本番の流れで試せるプロテストモードを追加する予定です。"
+      text: "Half-it などのゲームを追加する予定です。"
     }
   ]
 }

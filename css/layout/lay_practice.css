@@ -157,7 +157,8 @@ body.page-practice {
 body.practice-free .practice-input-switch,
 body.practice-checkout .practice-input-switch,
 body.practice-shootout .practice-input-switch,
-body.practice-crcu .practice-input-switch {
+body.practice-crcu .practice-input-switch,
+body.practice-protest .practice-input-switch {
   display: none;
 }
 
@@ -547,16 +548,139 @@ body:not(.practice-target) .practice-target-label {
 /* 上がり目チャレンジ（practice.js の renderCheckoutPractice()） */
 /* ===================================================== */
 body:not(.practice-checkout) .practice-checkout-picker,
-body:not(.practice-checkout) .practice-checkout-label:not(.practice-game-label),
-body:not(.practice-checkout) .practice-checkout-result:not(.practice-game-result) {
+body:not(.practice-checkout) .practice-checkout-label:not(.practice-game-label):not(.practice-protest-label),
+body:not(.practice-checkout) .practice-checkout-result:not(.practice-game-result):not(.practice-protest-result) {
   display: none;
 }
 
 /* シュートアウト・クリケットカウントアップ（入力の上の今のラウンドと結果は上がり目チャレンジと同じ形） */
 body:not(.practice-shootout):not(.practice-crcu) .practice-game-label,
 body:not(.practice-shootout):not(.practice-crcu) .practice-game-result,
-body:not(.practice-shootout):not(.practice-crcu) .practice-game-panel {
+body:not(.practice-shootout):not(.practice-crcu) .practice-game-panel:not(.practice-protest-panel) {
   display: none;
+}
+
+/* プロテストモード（左が込み合うので、数字は 3 つ横に並べる。縦向きは上の欄を半分弱までにし、中はスクロール） */
+body.practice-protest.portrait .practice-main {
+  grid-template-rows: minmax(0, 44%) minmax(0, 1fr);
+}
+
+/* 上の欄をスクロールしても Undo は下に残す */
+body.practice-protest .practice-undo {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: none;
+  background-color: #141820;
+}
+
+.phone body.practice-protest .practice-game-lines small,
+body.phone.practice-protest .practice-game-lines small {
+  display: none;
+}
+
+body.practice-protest .practice-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body:not(.practice-protest) .practice-protest-label,
+body:not(.practice-protest) .practice-protest-result,
+body:not(.practice-protest) .practice-protest-panel {
+  display: none;
+}
+
+.practice-protest-panel .practice-tabs {
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+
+.protest-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.protest-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.6);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.protest-row b {
+  color: var(--text-main);
+}
+
+.protest-row small {
+  text-align: right;
+  font-size: 11px;
+}
+
+.protest-row.now {
+  border-color: #ffd54f;
+}
+
+.protest-row.ok {
+  border-color: rgb(var(--accent-rgb) / 0.6);
+  background: rgb(var(--accent-rgb) / 0.14);
+  color: var(--accent);
+}
+
+.protest-row.locked {
+  opacity: 0.5;
+}
+
+.protest-progress.legs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.protest-progress.legs span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.6);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.protest-progress.legs small {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.protest-progress.legs .ok {
+  border-color: rgb(var(--accent-rgb) / 0.6);
+  color: var(--accent);
+}
+
+.protest-progress.legs .ng {
+  color: #ff6b6b;
+}
+
+.protest-progress.legs .now {
+  border-color: #ffd54f;
+  color: #ffd54f;
+}
+
+.protest-restart {
+  align-self: flex-start;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
 }
 
 .practice-game-panel {

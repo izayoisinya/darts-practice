@@ -170,6 +170,12 @@ async function renderMenuPracticeSummary() {
     const el = document.getElementById(mode === "shootout" ? "menuPracticeShootout" : "menuPracticeCrcu")
     if (el && typeof summarizePracticeGames === "function") el.textContent = summarizePracticeGames(mode, today).filter(g => g.done).length
   })
+  // プロテストモード：合格した Exam があれば区分を出す
+  const pro = document.getElementById("menuPracticeProTest")
+  if (pro && typeof summarizeProTestExams === "function") {
+    const passed = summarizeProTestExams(groupProTestGames(getPracticeThrows("protest"))).filter(e => e.exam.pass)
+    if (passed.length) pro.textContent = `合格 ${passed.length} 回 · ${[...new Set(passed.map(e => PRO_TEST_DIVISIONS[e.dv].label))].join(" · ")}`
+  }
 }
 
 function initMenuSummary() {

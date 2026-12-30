@@ -270,6 +270,11 @@ function renderDataHubDayPractice() {
       if (games.length) rows.push(`<span class="data-hub-practice-row"><b>${label}</b>${games.length} ゲーム · 最高 ${Math.max(...games.map(g => g.score)).toLocaleString()}${unit}</span>`)
     })
   }
+  // プロテストモード：その日に終えたゲームの数と合格した数
+  if (typeof groupProTestGames === "function") {
+    const games = groupProTestGames(throws).filter(g => g.state.done)
+    if (games.length) rows.push(`<span class="data-hub-practice-row"><b>Pro Test</b>${games.length} ゲーム · 合格 ${games.filter(g => g.state.pass).length}</span>`)
+  }
   const targetThrows = throws.filter(t => t.m === "target")
   if (targetThrows.length) {
     const target = summarizeTargetThrows(targetThrows)

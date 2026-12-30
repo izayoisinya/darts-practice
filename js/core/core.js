@@ -115,7 +115,8 @@ const SIDE_MENU_GROUPS = [
       { label: "Target", link: "practice.html?mode=target" },
       { label: "Checkout", link: "practice.html?mode=checkout" },
       { label: "Shoot Out", link: "practice.html?mode=shootout" },
-      { label: "Cricket CU", link: "practice.html?mode=crcu" }
+      { label: "Cricket CU", link: "practice.html?mode=crcu" },
+      { label: "Pro Test", link: "practice.html?mode=protest" }
     ]
   },
   {

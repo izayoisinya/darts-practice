@@ -223,9 +223,18 @@ function renderProTest() {
     }
   }
 
-  // 合格率（これまでの全部のゲーム）
+  // 合格率（これまでの全部のゲーム）。スマホ縦はボードを狭めないよう 1 行に詰める
   const rates = getProTestPassRates(proTest.division)
-  body += `
+  const compact = document.body.classList.contains("phone") && document.body.classList.contains("portrait")
+  const shortLabel = key => key === "crcu" ? "Cricket CU" : getProTestEventLabel(proTest.division, key)
+  if (compact) body += `
+    <p class="protest-rates-line" aria-label="合格率">
+      <span>Pass Rate</span>
+      ${rates.events.map(r => `<b class="${r.ev === ev ? "now" : ""}">${shortLabel(r.ev)} <strong>${formatProTestRate(r)}</strong><small>${r.pass}/${r.games}</small></b>`).join("")}
+      ${rates.exam ? `<b>Exam <strong>${formatProTestRate(rates.exam)}</strong><small>${rates.exam.pass}/${rates.exam.games}</small></b>` : ""}
+    </p>
+  `
+  else body += `
     <div class="protest-rates" aria-label="合格率">
       <span class="protest-rates-title">Pass Rate</span>
       ${rates.events.map(r => `<span class="protest-rate${r.ev === ev ? " now" : ""}"><b>${getProTestEventLabel(proTest.division, r.ev)}${d.legs ? "（1 レグ）" : ""}</b><strong>${formatProTestRate(r)}</strong><small>${r.pass} / ${r.games}</small></span>`).join("")}
@@ -257,6 +266,7 @@ function renderProTest() {
       <span class="practice-setting-label">Exam</span>
       <button type="button" class="protest-restart" data-protest-restart>Exam をはじめからやり直す</button>
     </div>`}
+    <p class="practice-setting-note"><b>${getProTestEventLabel(proTest.division, ev)}</b>：${formatProTestRule(proTest.division, ev)}。基準は ${PRO_TEST_CHECKED} に確認したもの（変わることがあります）</p>
     <p class="practice-setting-note">区分・Exam / Drill・種目を変えると、投げている途中のゲームは終わりにして新しく始めます（確認が出ます）。終えたゲームの記録は残ります。</p>
   `
 

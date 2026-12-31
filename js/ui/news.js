@@ -524,6 +524,11 @@ const INFO_CONTENT = {
       date: "2027/01/01",
       badge: "UI",
       text: "練習の入口を整理しました。メイン画面の Practice は Free Throw・Training・Pro Test の 3 つにし、Bull・Target・Checkout・Shoot Out・Cricket CU は Training の中に、何を鍛える練習かの説明と今日の数字つきで並べました。練習の設定（入力のしかた・ターゲット・アウト方式・プロテストの区分など）は、Today の横の Settings から開くようにして、ボードや成績を広く見られるようにしました。"
+    },
+    {
+      date: "2027/01/01",
+      badge: "修正",
+      text: "スマホ縦の Pro Test で、合格率が欄の下で切れて見えなかったのを直しました。進み具合と合格率を詰めて、スクロールしなくても全部見えるようにしました（種目の決まりの説明は Settings の中にあります）。"
     }
   ],
   notice: [

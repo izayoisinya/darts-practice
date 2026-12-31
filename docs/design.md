@@ -1041,7 +1041,7 @@ graph LR
   - 送らないもの：練習記録・スコア・投げた位置・メモ・セッティング・プレイヤー ID・端末の識別子などアプリのデータ。カスタムイベントもない。送るのは GoatCounter の `count.js` が標準で送るもの（ページのパス・参照元・画面の大きさなど）だけ
   - 公開先のホスト（`COUNT_HOST` = `izayoisinya.github.io`）で開いたときだけ `https://gc.zgo.at/count.js` を読み込む。localhost などでは読み込まない
   - 同じタブ（ホーム画面のアプリなら 1 回の起動）の中では 1 回だけ（sessionStorage `dartsGoatCounted`）。ほかの画面からトップに戻ったり、再読み込みしたりしても数え直さない
-  - サイトコードは `GOATCOUNTER_CODE` の 1 か所だけ。空のあいだは何も読み込まない（素数アレンジ 163 のサイトとは分ける）
+  - サイトコードは `GOATCOUNTER_CODE` の 1 か所だけ（`dartspractice`。管理画面は https://dartspractice.goatcounter.com 。素数アレンジ 163 のサイトとは分けている）。空にすると何も読み込まない
   - 自分のアクセスを数えないとき：公開先で `index.html#toggle-goatcounter` を開くと、その端末・ブラウザの LocalStorage `skipgc` を切り替える（GoatCounter と同じ決まり）。GoatCounter の管理画面で自分の IP を除外してもよい
   - 計測をやめるときは、`index.html` の計測のブロック（コメントと `<script>`）を消すだけでよい
   - `sw.js` はほかのドメインへの通信には手を出さない（`fetch` で自分のドメイン以外は素通し）ので、計測のスクリプトはキャッシュされない。オフラインのときや読み込みに失敗したときは数えられないだけで、アプリはふつうに使える
@@ -1266,3 +1266,4 @@ graph LR
 | 2026.12.31 | プロテストモードに合格率（Pass Rate）を表示：区分の種目ごと（Exam と Drill の全部のゲーム）と PERFECT の Exam（5 レグ）。ゲームの結果にもその種目の合格率。Exam の進み具合は種目ごとの挑戦の回数に |
 | 2026.12.31 | 将来のアカウントに備え、記録に持ち主（プレイヤー ID）の欄を追加：ゲームの記録の `playerId`（保存時 `pl`）、練習モードの日ごとの記録の `pl`、バックアップの `playerId`（`BACKUP_VERSION` 5）。今は固定の `"local"`（`LOCAL_PLAYER_ID`）で、持っていない古い記録・古いバックアップも `"local"` として読む |
 | 2026.12.31 | 利用状況の計測（GoatCounter）を最小構成で追加：トップページの閲覧数だけを公開先のホストで、同じタブの中では 1 回だけ数える。練習記録などは送らない。サイトコードは `index.html` の `GOATCOUNTER_CODE` の 1 か所（未定のため空＝計測しない）。お知らせと README に説明 |
+| 2026.12.31 | GoatCounter のサイトコードを `dartspractice` に設定し、計測を始めた |

@@ -353,6 +353,7 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
     - Pro Test：区分・Exam / Drill・Drill の種目・Exam のやり直し（投げている途中なら確かめてから新しいゲーム）
     - 項目ごとに、変えたときにすぐ効くのか新しく始めるのかを書いておく
   - 左（縦向きは上）の欄は、中身（`.practice-side-body`）だけをスクロールさせ、Undo はいつも下に見える（中身と重ならない）
+  - スマホ縦の Pro Test は、進み具合・合格率・数字が上の欄に全部収まるよう詰める：進み具合は横 1 列のタイル、合格率は 1 行（`.protest-rates-line`。`renderProTest()` がスマホ縦のときだけ出す）、決まりの説明（設定のポップアップの中にもある）・Recent・数字の下の説明は出さない。上の欄の高さは中身に合わせ、残りをボードが使う
 - **モード**（`?mode=free` / `?mode=bull` / `?mode=target` / `?mode=checkout` / `?mode=shootout` / `?mode=crcu` / `?mode=protest` / `?mode=hub`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
   - **フリースロー**：狙いを決めずにボード入力で刺さった位置を記録する。今日の投数・ブル数・インブル数を出す
   - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board で切り替えられる（初期値は Board。`dartsPracticeBullInput`。ターゲット練習と共通）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
@@ -1279,3 +1280,4 @@ graph LR
 | 2026.12.31 | 利用状況の計測（GoatCounter）を最小構成で追加：トップページの閲覧数だけを公開先のホストで、同じタブの中では 1 回だけ数える。練習記録などは送らない。サイトコードは `index.html` の `GOATCOUNTER_CODE` の 1 か所（未定のため空＝計測しない）。お知らせと README に説明 |
 | 2026.12.31 | GoatCounter のサイトコードを `dartspractice` に設定し、計測を始めた |
 | 2027.1.1 | 練習の導線と設定を見直し：メイン画面の Practice を Free Throw / Training / Pro Test の 3 つにし、Bull / Target / Checkout / Shoot Out / Cricket CU は Training（`practice.html?mode=hub`）にグループごとのカード（一言説明・今日の量・代表の数字）で並べる。モードごとの設定（入力のしかた・ターゲット・上がり目チャレンジ・プロテストモードの区分など）は Today の行の Settings から開くポップアップへ。ヘッダーは今のモードの名前と戻る先（Training / Menu）。左の欄は中身だけスクロールし、Undo と重ならない。サイドメニュー・Android のショートカットも 3 つに |
+| 2027.1.1 | スマホ縦の Pro Test で合格率が上の欄の下で切れていたのを修正：進み具合を横 1 列のタイル、合格率を 1 行にし、決まりの説明（設定のポップアップへ）・Recent などを省いて全部が見えるようにした |

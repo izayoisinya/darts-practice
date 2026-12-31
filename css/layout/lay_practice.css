@@ -565,6 +565,122 @@ body.practice-protest.portrait .practice-main {
   grid-template-rows: minmax(0, 44%) minmax(0, 1fr);
 }
 
+/*
+  スマホ縦：上の欄に進み具合・合格率・数字が全部収まるよう詰める。
+  進み具合と合格率は横 1 列のタイル、決まりの説明（設定の中にもある）と Recent は出さず、上の欄の高さは中身に合わせる
+*/
+body.phone.portrait.practice-protest .practice-main {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+body.phone.portrait.practice-protest .practice-game-lines,
+body.phone.portrait.practice-protest .practice-recent-wrap {
+  display: none;
+}
+
+body.phone.portrait.practice-protest .practice-side,
+body.phone.portrait.practice-protest .practice-side-body {
+  gap: 8px;
+}
+
+body.phone.portrait.practice-protest .protest-current {
+  font-size: 12px;
+}
+
+body.phone.portrait.practice-protest .protest-progress:not(.legs) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+body.phone.portrait.practice-protest .protest-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-height: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+body.phone.portrait.practice-protest .protest-row b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.phone.portrait.practice-protest .protest-row small {
+  text-align: left;
+  font-size: 10px;
+}
+
+body.phone.portrait.practice-protest .protest-progress.legs span {
+  min-height: 36px;
+}
+
+/* 合格率は 1 行（practice_protest_ui.js がスマホ縦のときだけ .protest-rates-line で出す） */
+.protest-rates-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.protest-rates-line > span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.protest-rates-line b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.protest-rates-line b.now {
+  color: var(--text-main);
+}
+
+.protest-rates-line strong {
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.protest-rates-line strong small {
+  font-size: 10px;
+}
+
+.protest-rates-line b > small {
+  margin-left: 3px;
+  font-size: 10px;
+}
+
+body.phone.portrait.practice-protest .protest-current small {
+  display: none;
+}
+
+/* 進み具合のタイルは 2 行（種目・合格の数）だけにする */
+body.phone.portrait.practice-protest .protest-row small {
+  display: none;
+}
+
+body.phone.portrait.practice-protest .practice-checkout-meta span:last-child {
+  font-size: 11px;
+}
+
+body.phone.portrait.practice-protest .practice-stat {
+  padding: 6px 8px;
+}
+
+body.phone.portrait.practice-protest .practice-stat-value {
+  font-size: 22px;
+}
+
 
 .phone body.practice-protest .practice-game-lines small,
 body.phone.practice-protest .practice-game-lines small {
@@ -1193,4 +1309,20 @@ body:not(.practice-protest) .practice-protest-settings {
 .practice-side > .practice-undo,
 .practice-side > .practice-side-top {
   flex: none;
+}
+
+/* スマホ縦のプロテストモード：ボードを広く残すため、数字の下の説明と、入力の上の説明の 2 行目は出さない */
+body.phone.portrait.practice-protest .practice-stat-sub {
+  display: none;
+}
+
+body.phone.portrait.practice-protest .practice-protest-label .practice-checkout-meta span:last-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+body.phone.portrait.practice-protest .practice-protest-label .practice-checkout-left {
+  font-size: 34px;
 }

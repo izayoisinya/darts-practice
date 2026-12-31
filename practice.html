@@ -38,35 +38,30 @@
 
   <!-- 練習モード（practice.js）。?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習 / ?mode=checkout 上がり目チャレンジ / ?mode=shootout シュートアウト / ?mode=crcu クリケットカウントアップ / ?mode=protest プロテストモード。1 投ごとに自動で保存し、日付で区切る -->
   <body class="page-practice">
+    <!-- ヘッダー：戻る（Training の練習は Training へ、それ以外はメニューへ）・今のモードの名前・Free Throw / Training / Pro Test の切り替え -->
     <header class="header practice-header">
-      <button type="button" class="header-back" data-link="index.html">‹ Menu</button>
-      <h1>Practice</h1>
+      <button type="button" class="header-back" id="practiceBack">‹ Menu</button>
+      <h1 id="practiceTitle">Practice</h1>
       <span class="practice-tabs" role="group" aria-label="練習の種類">
         <button type="button" data-practice-mode="free">Free Throw</button>
-        <button type="button" data-practice-mode="bull">Bull</button>
-        <button type="button" data-practice-mode="target">Target</button>
-        <button type="button" data-practice-mode="checkout">Checkout</button>
-        <button type="button" data-practice-mode="shootout">Shoot Out</button>
-        <button type="button" data-practice-mode="crcu">Cricket CU</button>
+        <button type="button" data-practice-mode="hub">Training</button>
         <button type="button" data-practice-mode="protest">Pro Test</button>
       </span>
     </header>
+
+    <!-- Training（?mode=hub）：Bull / Target / Checkout / Shoot Out / Cricket CU をカードで（practice.js の renderPracticeHub()） -->
+    <main id="practiceHub" class="practice-hub"></main>
 
     <main class="practice-main">
       <!-- 今日の成績・直前の投げ・戻る -->
       <section class="practice-panel practice-side">
         <div class="practice-side-top">
           <span id="practiceToday" class="practice-today">Today</span>
-          <!-- ブル練・ターゲット練習の入力の切り替え（ボタン / ボード） -->
-          <span class="practice-tabs small practice-input-switch" role="group" aria-label="入力のしかた">
-            <button type="button" data-practice-input="button">Buttons</button>
-            <button type="button" data-practice-input="board">Board</button>
-          </span>
+          <!-- 設定のポップアップを開く（設定のないモードでは出さない） -->
+          <button type="button" id="practiceSettingsOpen" class="practice-settings-open">⚙ Settings</button>
         </div>
-        <!-- ターゲット練習の選択（practice.js の renderTargetPicker()） -->
-        <div id="practiceTargetPicker" class="practice-target-picker"></div>
-        <!-- 上がり目チャレンジのアウト方式・ヒント（practice.js の renderCheckoutPractice()） -->
-        <div id="practiceCheckoutPicker" class="practice-target-picker practice-checkout-picker"></div>
+        <!-- 中身（多いときはこの中だけスクロールし、Undo はいつも下に見える） -->
+        <div class="practice-side-body">
         <!-- シュートアウトの開いたエリア・クリケットカウントアップのラウンドごとの狙いと、プロテストの基準（practice.js の renderPracticeGame()） -->
         <div id="practiceGamePanel" class="practice-game-panel"></div>
         <!-- プロテストモードの区分・Exam / Drill・進み具合（practice_protest_ui.js の renderProTest()） -->
@@ -75,6 +70,7 @@
         <div class="practice-recent-wrap">
           <span class="practice-recent-label">Recent</span>
           <div id="practiceRecent" class="practice-recent"></div>
+        </div>
         </div>
         <button type="button" id="practiceUndo" class="practice-undo">Undo</button>
       </section>
@@ -102,6 +98,39 @@
         <div id="practiceTargetButtons" class="practice-bull-buttons practice-target-buttons"></div>
       </section>
     </main>
+
+    <!-- 設定のポップアップ（入力のしかた・ターゲット・上がり目チャレンジ・プロテストモードの設定。中身はモードごとに出し分ける） -->
+    <div id="practiceSettings" class="practice-settings" hidden>
+      <section class="practice-settings-box" role="dialog" aria-modal="true" aria-labelledby="practiceSettingsTitle">
+        <div class="practice-settings-head">
+          <h2 id="practiceSettingsTitle">Settings</h2>
+          <button type="button" class="practice-settings-done" data-settings-close>Done</button>
+        </div>
+        <!-- ブル練・ターゲット練習の入力の切り替え（ボタン / ボード） -->
+        <div class="practice-setting practice-input-switch-row">
+          <span class="practice-setting-label">Input</span>
+          <span class="practice-tabs small practice-input-switch" role="group" aria-label="入力のしかた">
+            <button type="button" data-practice-input="button">Buttons</button>
+            <button type="button" data-practice-input="board">Board</button>
+          </span>
+          <p class="practice-setting-note">すぐに切り替わります。記録には影響しません。</p>
+        </div>
+        <!-- ターゲット練習の選択（practice.js の renderTargetPicker()） -->
+        <div class="practice-setting practice-target-setting">
+          <span class="practice-setting-label">Target</span>
+          <div id="practiceTargetPicker" class="practice-target-picker"></div>
+          <p class="practice-setting-note">すぐに切り替わります。今日の成績はターゲットごとに分けて出します。</p>
+        </div>
+        <!-- 上がり目チャレンジのアウト方式・ルール・ヒント（practice.js の renderCheckoutPractice()） -->
+        <div class="practice-setting practice-checkout-setting">
+          <span class="practice-setting-label">Checkout</span>
+          <div id="practiceCheckoutPicker" class="practice-target-picker practice-checkout-picker"></div>
+          <p class="practice-setting-note">アウト方式・ルール（Sudden / 3 Lives）を挑戦の途中で変えると、新しい挑戦にします（確認が出ます）。ヒントはすぐに切り替わります。</p>
+        </div>
+        <!-- プロテストモードの区分・Exam / Drill・種目（practice_protest_ui.js の renderProTest()） -->
+        <div id="practiceProTestSettings" class="practice-protest-settings"></div>
+      </section>
+    </div>
 
     <div id="menuOverlay" class="menu-overlay"></div>
 

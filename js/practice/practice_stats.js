@@ -5,7 +5,9 @@
 // 練習画面（practice.js）とデータ画面（data_practice.js）で使う。
 // 集計はモードごとが原則（フリースローは狙いが分からないので、ブル練のブル率には混ぜない）
 
-const PRACTICE_MODE_LABELS = { free: "Free Throw", bull: "Bull", target: "Target", checkout: "Checkout", shootout: "Shoot Out", crcu: "Cricket CU", protest: "Pro Test" }
+const PRACTICE_MODE_LABELS = { free: "Free Throw", bull: "Bull", target: "Target", checkout: "Checkout", shootout: "Shoot Out", crcu: "Cricket CU", protest: "Pro Test", hub: "Training" }
+// Training（?mode=hub）にまとめる練習。メニューから直接入れるのは Free Throw と Pro Test だけ
+const PRACTICE_HUB_MODES = ["bull", "target", "checkout", "shootout", "crcu"]
 
 // ターゲット練習のクリケットナンバー（順送りはこの順。25 はブル）
 const PRACTICE_CRICKET_TARGETS = [20, 19, 18, 17, 16, 15, 25]

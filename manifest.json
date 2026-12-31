@@ -20,18 +20,6 @@
   ],
   "shortcuts": [
     {
-      "name": "ブル練",
-      "short_name": "Bull",
-      "url": "./practice.html?mode=bull",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
       "name": "フリースロー",
       "short_name": "Free Throw",
       "url": "./practice.html?mode=free",
@@ -44,9 +32,9 @@
       ]
     },
     {
-      "name": "ターゲット練習",
-      "short_name": "Target",
-      "url": "./practice.html?mode=target",
+      "name": "練習（Training）",
+      "short_name": "Training",
+      "url": "./practice.html?mode=hub",
       "icons": [
         {
           "src": "icon-192.png",
@@ -56,9 +44,9 @@
       ]
     },
     {
-      "name": "上がり目チャレンジ",
-      "short_name": "Checkout",
-      "url": "./practice.html?mode=checkout",
+      "name": "プロテスト",
+      "short_name": "Pro Test",
+      "url": "./practice.html?mode=protest",
       "icons": [
         {
           "src": "icon-192.png",

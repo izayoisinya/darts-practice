@@ -343,7 +343,17 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
 
 始める・終える・保存するの操作がない練習モード（`js/practice/practice.js`、`lay_practice.css`）。家でふらっと投げた分も記録が貯まるようにするためのもの。1 投ごとにすぐ保存し、日付（投げた時刻の日）で自動的に区切る。途中で閉じても記録は残る。
 
-- **モード**（ヘッダーの Free Throw / Bull / Target / Checkout / Shoot Out / Cricket CU / Pro Test。`?mode=free` / `?mode=bull` / `?mode=target` / `?mode=checkout` / `?mode=shootout` / `?mode=crcu` / `?mode=protest`。最後に選んだモードは LocalStorage `dartsPracticeMode`。幅が足りないときはヘッダーのボタンを横にスクロールさせる）
+- **導線**（2027.1.1 から）：練習が 7 つに増えたので、メイン画面からは Free Throw・Training・Pro Test の 3 つだけにし、残りは Training にまとめる
+  - **Training**（`?mode=hub`。`renderPracticeHub()`）：Bull / Target / Checkout / Shoot Out / Cricket CU をグループ（基礎練習：Bull・Target / 上がり：Checkout / 実戦形式：Shoot Out・Cricket CU）ごとにカードで並べる。カードには何を鍛えるかの一言と、今日の量（投数かゲーム数）と代表の数字（ブル率・ヒット率・最高記録）。横向きはグループを横に 3 列、縦向きは縦に積む
+  - ヘッダー：左の戻るは、Training の中の練習なら「‹ Training」（Training へ）、それ以外は「‹ Menu」（メニューへ）。真ん中は今のモードの名前。右は Free Throw / Training / Pro Test の切り替え（Training の中の練習のときは Training が光る）
+  - **設定のポップアップ**：モードごとの設定は練習の画面に置かず、Today の行の「⚙ Settings」から開くポップアップ（`#practiceSettings`）にまとめる。Done・外を押す・Esc で閉じる。設定のないモード（Free Throw・Shoot Out・Cricket CU・Training）ではボタンを出さない
+    - Bull・Target：入力のしかた（Buttons / Board。すぐ切り替わる）
+    - Target：ターゲットの選び方（すぐ切り替わる。今日の成績はターゲットごと）
+    - Checkout：アウト方式・ルール（挑戦の途中で変えると確かめてから新しい挑戦）・ヒント（すぐ切り替わる）
+    - Pro Test：区分・Exam / Drill・Drill の種目・Exam のやり直し（投げている途中なら確かめてから新しいゲーム）
+    - 項目ごとに、変えたときにすぐ効くのか新しく始めるのかを書いておく
+  - 左（縦向きは上）の欄は、中身（`.practice-side-body`）だけをスクロールさせ、Undo はいつも下に見える（中身と重ならない）
+- **モード**（`?mode=free` / `?mode=bull` / `?mode=target` / `?mode=checkout` / `?mode=shootout` / `?mode=crcu` / `?mode=protest` / `?mode=hub`。最後に選んだモードは LocalStorage `dartsPracticeMode`）
   - **フリースロー**：狙いを決めずにボード入力で刺さった位置を記録する。今日の投数・ブル数・インブル数を出す
   - **ブル練**：インブル / アウターブル / 外れ の大きな 3 ボタン（遠くから・片手で・見なくても押せるよう、入力の場所いっぱいに大きく）。Buttons / Board で切り替えられる（初期値は Board。`dartsPracticeBullInput`。ターゲット練習と共通）。投数・ブル率（全投）・インブル率（全投）・ブル内イン率（インブル ÷ ブル）・連続ブル（今と今日の最高）を出す
   - **ターゲット練習**：狙う数字を決めて投げる。選び方は 2 つ（LocalStorage `dartsPracticeTarget` に残す）
@@ -373,7 +383,7 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
 - 直前の投げ（今日のこのモードの 12 投）と Undo（今投げているラウンド〔3 投〕の分だけ戻せる。ラウンドを投げ終えても次の 1 投までは戻せ、次のラウンドに入ったら前のラウンドは戻せない。ターゲットが変わったら新しいラウンド。`practiceUndoRound` に今のラウンドの投げの時刻を持ち、保存はしないので開き直したら戻せない）。ボード入力のときは直前の 3 投に印を付ける
 - **ボード入力**は `board_input.js` をそのまま使う。タップの結果は `onBoardHit()`（練習画面で定義）が受け取り、印は `getBoardMarkerDarts()` から出す（どちらもゲーム画面にはないので、ゲーム画面は今までどおり `addDart()` と今のラウンドの印）
 - **Wake Lock**：練習画面を開いている間は画面が消えないようにする（`navigator.wakeLock.request("screen")`。ほかのアプリに切り替えると外れるので、戻ったら取り直す。使えないブラウザでは何もしない）
-- 入口：メイン画面の Practice（Free Throw / Bull / Target / Checkout は今日の投数、Shoot Out / Cricket CU は今日終えたゲームの数つき。3 つずつ 2 段、スマホは 2 つずつ 3 段。Pro Test はその下に横いっぱい〔合格した Exam があれば回数と区分〕）、サイドメニューの Practice、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`。iPad / iPhone は非対応）
+- 入口：メイン画面の Practice（Free Throw は今日の投数、Training は今日の 5 つの練習の投数の合計、Pro Test は合格した Exam があれば回数と区分。横に 3 つ、スマホ横は右の列に縦に 3 つ）、サイドメニューの Practice（同じ 3 つ。Training の中の練習のときは Training に印）、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`：Free Throw / Training / Pro Test。iPad / iPhone は非対応）
 - データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧、ターゲット練習のターゲットごとの表（投数・ヒット率・トリプル率・ダブル率・3 投あたりのマーク。10 投以上でヒット率がいちばん低いターゲットに「苦手」）、上がり目チャレンジのアウト方式・ルールごとの最高記録（ヒントあり・なし別）・段ごとの成功率・苦手な上がり目（2 回以上出て失敗のある数字）、シュートアウト・クリケットカウントアップの終えたゲームの数・最高・平均・合格ラインを超えた回数と最近のゲーム、プロテストモードの区分ごとの Exam の回数・合格率と種目ごとの回数・合格率・最高、フリースローのヒートマップ（`data_practice.js`。記録のないモードの欄は出さない）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
 
 ## 5. ディレクトリ構成
@@ -710,6 +720,7 @@ Count-Up の Stats のヒートマップ（もとの Analysis タブ）。ゲー
 | `renderPracticeProTestSection()` | `data_practice.js`：Stats の Practice のプロテストモード |
 | `renderPracticeGameSection()` | `data_practice.js`：Stats の Practice のシュートアウト・クリケットカウントアップ |
 | `startCheckoutRun()` / `afterCheckoutThrow()` / `renderCheckoutPractice()` / `changeCheckoutRule()` | `practice.js`：上がり目チャレンジの挑戦の開始・1 投ごとの判定・表示・アウト方式とルール（Sudden / 3 Lives）の切り替え |
+| `renderPracticeHub()` / `getPracticeHubNumbers()` / `openPracticeSettings()` / `closePracticeSettings()` | `practice.js`：Training のカード（`PRACTICE_HUB_GROUPS`・`PRACTICE_HUB_MODES`）と設定のポップアップ（`PRACTICE_SETTINGS_MODES`） |
 | `addPracticeThrow()` / `undoPracticeThrow()` / `onBoardHit()` / `getBoardMarkerDarts()` / `requestPracticeWakeLock()` | `practice.js`：1 投の記録・取り消し、ボード入力の受け取りと印、Wake Lock |
 | `renderPracticeData()` / `drawPracticeBullChart()` | `data_practice.js`：データ画面の Stats の Practice |
 
@@ -1267,3 +1278,4 @@ graph LR
 | 2026.12.31 | 将来のアカウントに備え、記録に持ち主（プレイヤー ID）の欄を追加：ゲームの記録の `playerId`（保存時 `pl`）、練習モードの日ごとの記録の `pl`、バックアップの `playerId`（`BACKUP_VERSION` 5）。今は固定の `"local"`（`LOCAL_PLAYER_ID`）で、持っていない古い記録・古いバックアップも `"local"` として読む |
 | 2026.12.31 | 利用状況の計測（GoatCounter）を最小構成で追加：トップページの閲覧数だけを公開先のホストで、同じタブの中では 1 回だけ数える。練習記録などは送らない。サイトコードは `index.html` の `GOATCOUNTER_CODE` の 1 か所（未定のため空＝計測しない）。お知らせと README に説明 |
 | 2026.12.31 | GoatCounter のサイトコードを `dartspractice` に設定し、計測を始めた |
+| 2027.1.1 | 練習の導線と設定を見直し：メイン画面の Practice を Free Throw / Training / Pro Test の 3 つにし、Bull / Target / Checkout / Shoot Out / Cricket CU は Training（`practice.html?mode=hub`）にグループごとのカード（一言説明・今日の量・代表の数字）で並べる。モードごとの設定（入力のしかた・ターゲット・上がり目チャレンジ・プロテストモードの区分など）は Today の行の Settings から開くポップアップへ。ヘッダーは今のモードの名前と戻る先（Training / Menu）。左の欄は中身だけスクロールし、Undo と重ならない。サイドメニュー・Android のショートカットも 3 つに |

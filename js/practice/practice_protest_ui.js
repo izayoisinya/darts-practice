@@ -221,9 +221,6 @@ function renderProTest() {
         ${choose}
       `
     }
-    body += `<button type="button" class="protest-restart" data-protest-restart>Exam をはじめからやり直す</button>`
-  } else {
-    body = `<span class="practice-tabs small" role="group" aria-label="種目">${d.events.map(key => tab("protest-drill", key, getProTestEventLabel(proTest.division, key), key === ev)).join("")}</span>`
   }
 
   // 合格率（これまでの全部のゲーム）
@@ -236,14 +233,35 @@ function renderProTest() {
     </div>
   `
 
+  // 設定（区分・Exam / Drill・Drill の種目・やり直し）は設定のポップアップの中（practice.html の #practiceProTestSettings）
+  document.getElementById("practiceProTestSettings").innerHTML = `
+    <div class="practice-setting">
+      <span class="practice-setting-label">Division</span>
+      <span class="practice-tabs small protest-divisions" role="group" aria-label="区分">
+        ${PRO_TEST_DIVISION_KEYS.map(key => tab("protest-division", key, PRO_TEST_DIVISIONS[key].label, key === proTest.division)).join("")}
+      </span>
+    </div>
+    <div class="practice-setting">
+      <span class="practice-setting-label">Mode</span>
+      <span class="practice-tabs small" role="group" aria-label="進め方">
+        ${tab("protest-style", "exam", "Exam（本番の流れ）", proTest.style === "exam")}
+        ${tab("protest-style", "drill", "Drill（種目ごと）", proTest.style === "drill")}
+      </span>
+    </div>
+    ${proTest.style === "drill" ? `
+    <div class="practice-setting">
+      <span class="practice-setting-label">Event</span>
+      <span class="practice-tabs small" role="group" aria-label="種目">${d.events.map(key => tab("protest-drill", key, getProTestEventLabel(proTest.division, key), key === ev)).join("")}</span>
+    </div>` : `
+    <div class="practice-setting">
+      <span class="practice-setting-label">Exam</span>
+      <button type="button" class="protest-restart" data-protest-restart>Exam をはじめからやり直す</button>
+    </div>`}
+    <p class="practice-setting-note">区分・Exam / Drill・種目を変えると、投げている途中のゲームは終わりにして新しく始めます（確認が出ます）。終えたゲームの記録は残ります。</p>
+  `
+
   document.getElementById("practiceProTestPanel").innerHTML = `
-    <span class="practice-tabs small protest-divisions" role="group" aria-label="区分">
-      ${PRO_TEST_DIVISION_KEYS.map(key => tab("protest-division", key, PRO_TEST_DIVISIONS[key].label, key === proTest.division)).join("")}
-    </span>
-    <span class="practice-tabs small" role="group" aria-label="進め方">
-      ${tab("protest-style", "exam", "Exam", proTest.style === "exam")}
-      ${tab("protest-style", "drill", "Drill", proTest.style === "drill")}
-    </span>
+    <p class="protest-current"><b>${d.label}</b> · ${proTest.style === "exam" ? "Exam" : "Drill"}<small>（設定で変更）</small></p>
     ${body}
     <p class="practice-game-lines"><b>${getProTestEventLabel(proTest.division, ev)}</b>：${formatProTestRule(proTest.division, ev)}<br>
       <small>${proTest.style === "exam" ? (d.legs ? `5 レグのうち 1 レグ達成で合格。` : "SHOOT OUT に合格してから、01 と CRICKET COUNT UP を 2 回ずつ合格（順は自由）。") : "選んだ種目を繰り返します。"}基準は ${PRO_TEST_CHECKED} に確認したもの（変わることがあります）</small></p>
@@ -379,7 +397,7 @@ function confirmLeaveProTestGame() {
 function initProTestEvents() {
   const panel = document.getElementById("practiceProTestPanel")
   if (!panel) return
-  panel.addEventListener("click", e => {
+  const onClick = e => {
     const btn = e.target instanceof Element ? e.target.closest("button") : null
     if (!btn) return
     if (btn.dataset.protestDivision && btn.dataset.protestDivision !== proTest.division) {
@@ -414,7 +432,11 @@ function initProTestEvents() {
     saveProTest()
     renderPracticeInput()
     renderPractice()
-  })
+  }
+  panel.addEventListener("click", onClick)
+  // 設定のポップアップの中の区分・Exam / Drill・種目
+  const settings = document.getElementById("practiceProTestSettings")
+  if (settings) settings.addEventListener("click", onClick)
 
   document.getElementById("practiceProTestResult").addEventListener("click", e => {
     const target = e.target instanceof Element ? e.target : null

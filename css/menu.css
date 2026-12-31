@@ -684,9 +684,40 @@ body.page-menu::before {
 /* PRACTICE（練習モードの入口。practice.html） */
 /* ============================== */
 /* Free Throw・Training・Pro Test の 3 つ（Bull などは Training の中） */
+/* 色：Free Throw は緑（--accent）、Pro Test は金、Training は青紫 */
 .practice-entry.practice-entry-protest {
   border-color: rgba(255, 213, 79, 0.45);
   background: rgba(255, 213, 79, 0.08);
+}
+
+.practice-entry.practice-entry-hub {
+  border-color: rgba(139, 124, 255, 0.5);
+  background: linear-gradient(135deg, rgba(77, 140, 255, 0.12) 0%, rgba(139, 124, 255, 0.12) 100%);
+}
+
+.practice-entry.practice-entry-hub:active {
+  background: rgba(139, 124, 255, 0.24);
+}
+
+.practice-entry-hub .practice-entry-title {
+  color: #a99cff;
+}
+
+.practice-entry-free .practice-entry-title {
+  color: var(--accent);
+}
+
+/* スマホ横：Training は中身の一覧が長いので、名前の下に並べる */
+.phone.landscape .practice-entry.practice-entry-hub {
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* Training の中身の一覧は折り返してよい */
+.practice-entry-sub.practice-entry-list {
+  white-space: normal;
+  line-height: 1.4;
 }
 
 .practice-entry-protest .practice-entry-title {
@@ -745,15 +776,17 @@ body.page-menu::before {
 
 
 /* スマホ縦：2 つずつ並べる（スマホ横・Android タブレットは 4 つ並べる） */
+/* スマホ縦：Free Throw と Pro Test を 2 つ並べ、Training はその下に横いっぱい（中身の一覧が長いため） */
 .phone.portrait .practice-actions {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.phone.portrait .practice-entry.practice-entry-hub {
+  grid-column: 1 / -1;
 }
 
 .phone .practice-entry {
   padding: 8px 10px;
 }
 
-/* スマホ縦：3 つ並べるので名前を少し小さく */
-.phone.portrait .practice-entry-title {
-  font-size: 14px;
-}
+

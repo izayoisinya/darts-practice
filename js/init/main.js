@@ -161,9 +161,6 @@ async function renderMenuPracticeSummary() {
   await initPracticeStorage()
   const counts = countPracticeDayThrows(readPracticeDays()[getPracticeDayKey(Date.now())])
   document.getElementById("menuPracticeFree").textContent = counts.free
-  // Training：Bull・Target・Checkout・Shoot Out・Cricket CU の今日の投数の合計
-  const training = document.getElementById("menuPracticeTraining")
-  if (training) training.textContent = PRACTICE_HUB_MODES.reduce((sum, mode) => sum + (counts[mode] || 0), 0)
   // プロテストモード：合格した Exam があれば区分を出す
   const pro = document.getElementById("menuPracticeProTest")
   if (pro && typeof summarizeProTestExams === "function") {

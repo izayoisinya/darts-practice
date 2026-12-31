@@ -384,7 +384,7 @@ Stats の画面のヘッダー右の **Count-Up / 01 / Cricket** で切り替え
 - 直前の投げ（今日のこのモードの 12 投）と Undo（今投げているラウンド〔3 投〕の分だけ戻せる。ラウンドを投げ終えても次の 1 投までは戻せ、次のラウンドに入ったら前のラウンドは戻せない。ターゲットが変わったら新しいラウンド。`practiceUndoRound` に今のラウンドの投げの時刻を持ち、保存はしないので開き直したら戻せない）。ボード入力のときは直前の 3 投に印を付ける
 - **ボード入力**は `board_input.js` をそのまま使う。タップの結果は `onBoardHit()`（練習画面で定義）が受け取り、印は `getBoardMarkerDarts()` から出す（どちらもゲーム画面にはないので、ゲーム画面は今までどおり `addDart()` と今のラウンドの印）
 - **Wake Lock**：練習画面を開いている間は画面が消えないようにする（`navigator.wakeLock.request("screen")`。ほかのアプリに切り替えると外れるので、戻ったら取り直す。使えないブラウザでは何もしない）
-- 入口：メイン画面の Practice（Free Throw は今日の投数、Training は今日の 5 つの練習の投数の合計、Pro Test は合格した Exam があれば回数と区分。横に 3 つ、スマホ横は右の列に縦に 3 つ）、サイドメニューの Practice（同じ 3 つ。Training の中の練習のときは Training に印）、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`：Free Throw / Training / Pro Test。iPad / iPhone は非対応）
+- 入口：メイン画面の Practice（Free Throw〔緑。今日の投数〕・Pro Test〔金。合格した Exam があれば回数と区分〕・Training Menu ›〔青紫。名前の下に中身の Bull · Target · Checkout · Shoot Out · Cricket CU〕の順。横に 3 つ、スマホ縦は Free Throw と Pro Test を並べて Training はその下に横いっぱい、スマホ横は右の列に縦に 3 つ）、サイドメニューの Practice（同じ 3 つ。Training の中の練習のときは Training に印）、Android のホーム画面のアイコンの長押し（`manifest.json` の `shortcuts`：Free Throw / Training / Pro Test。iPad / iPhone は非対応）
 - データ画面：トップのカレンダーで練習した日の下に緑の線（ゲームがない日も押せる）、選んだ日に練習の記録（ブル練のブル率など）。Stats の Practice にブル練の成績・日ごとの推移・最近の日の一覧、ターゲット練習のターゲットごとの表（投数・ヒット率・トリプル率・ダブル率・3 投あたりのマーク。10 投以上でヒット率がいちばん低いターゲットに「苦手」）、上がり目チャレンジのアウト方式・ルールごとの最高記録（ヒントあり・なし別）・段ごとの成功率・苦手な上がり目（2 回以上出て失敗のある数字）、シュートアウト・クリケットカウントアップの終えたゲームの数・最高・平均・合格ラインを超えた回数と最近のゲーム、プロテストモードの区分ごとの Exam の回数・合格率と種目ごとの回数・合格率・最高、フリースローのヒートマップ（`data_practice.js`。記録のないモードの欄は出さない）。フリースローは狙いが分からないので、ブル練の数字には混ぜない
 
 ## 5. ディレクトリ構成
@@ -1281,3 +1281,4 @@ graph LR
 | 2026.12.31 | GoatCounter のサイトコードを `dartspractice` に設定し、計測を始めた |
 | 2027.1.1 | 練習の導線と設定を見直し：メイン画面の Practice を Free Throw / Training / Pro Test の 3 つにし、Bull / Target / Checkout / Shoot Out / Cricket CU は Training（`practice.html?mode=hub`）にグループごとのカード（一言説明・今日の量・代表の数字）で並べる。モードごとの設定（入力のしかた・ターゲット・上がり目チャレンジ・プロテストモードの区分など）は Today の行の Settings から開くポップアップへ。ヘッダーは今のモードの名前と戻る先（Training / Menu）。左の欄は中身だけスクロールし、Undo と重ならない。サイドメニュー・Android のショートカットも 3 つに |
 | 2027.1.1 | スマホ縦の Pro Test で合格率が上の欄の下で切れていたのを修正：進み具合を横 1 列のタイル、合格率を 1 行にし、決まりの説明（設定のポップアップへ）・Recent などを省いて全部が見えるようにした |
+| 2027.1.1 | メイン画面の Practice を Free Throw・Pro Test・Training の順にし、Training は「Training Menu ›」と中身の一覧（Today は出さない）に。色を Free Throw 緑・Pro Test 金・Training 青紫に分けた |

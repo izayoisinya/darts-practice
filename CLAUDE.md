@@ -37,7 +37,7 @@ countup.html    COUNT-UP ゲーム画面（Rounds / Input / Stats の 3 エリ�
 data.html       スコア記録データの表示（見出しは Data）。トップ → History（記録：全ゲームの一覧）/ Stats（分析：ゲームの種類ごと）
 settings.html   設定（入力形式: buttons / board、ブルモード: fat / double、ボードの大きさ: soft / steel、ボードの色: live / phoenix、表示エリアの表示/非表示、画面向き、ストレージ状況、バックアップと声かけの頻度）
 news.html       お知らせ
-practice.html   練習モード（?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習 / ?mode=checkout 上がり目チャレンジ / ?mode=shootout シュートアウト / ?mode=crcu クリケットカウントアップ / ?mode=protest プロテストモード。始める・終える操作なしで 1 投ごとに保存し、日付で区切る）
+practice.html   練習モード（?mode=free フリースロー / ?mode=bull ブル練 / ?mode=target ターゲット練習 / ?mode=checkout 上がり目チャレンジ / ?mode=shootout シュートアウト / ?mode=crcu クリケットカウントアップ / ?mode=protest プロテストモード / ?mode=hub Training（Bull〜Cricket CU の入口。メイン画面からは Free Throw・Training・Pro Test の 3 つ）。モードごとの設定は Today の行の Settings のポップアップ。始める・終える操作なしで 1 投ごとに保存し、日付で区切る）
 sw.js           Service Worker（プリキャッシュ）
 manifest.json   PWA マニフェスト
 ```

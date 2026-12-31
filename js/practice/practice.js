@@ -11,6 +11,8 @@
 //     ルールは Sudden（1 回の失敗で終わり）か 3 Lives（3 回まで失敗できる）
 //   シュートアウト（?mode=shootout）・クリケットカウントアップ（?mode=crcu）：プロテストの種目の練習。8 ラウンド × 3 投で 1 ゲーム
 //     （計算は practice_games.js）。入力はボード。途中で閉じても、開き直すと続きから
+//   Training（?mode=hub）：Bull / Target / Checkout / Shoot Out / Cricket CU をカードで並べる入口（renderPracticeHub()）。
+//     モードごとの設定（入力のしかた・ターゲット・上がり目チャレンジ・プロテストモード）は、Today の行の Settings から開くポップアップの中
 //   プロテストモード（?mode=protest）：区分ごとの実技を本番の流れ（Exam）か種目ごと（Drill）で。画面は practice_protest_ui.js、計算は practice_protest.js
 // 記録の保存は storage.js の writePracticeDay()、集計は practice_stats.js。
 // 練習中は画面が消えないよう Wake Lock を使う（使えないブラウザでは何もしない）
@@ -107,6 +109,7 @@ function getCurrentPracticeTarget() {
 }
 
 function getPracticeInput() {
+  if (practiceMode === "hub") return "none"
   return practiceMode === "bull" || practiceMode === "target" ? practiceBullInput : "board"
 }
 
@@ -421,11 +424,17 @@ function formatPracticeHit(hit) {
 // ===== 表示 =====================
 // ===============================
 function renderPractice() {
+  const inHub = PRACTICE_HUB_MODES.includes(practiceMode)
   document.querySelectorAll("[data-practice-mode]").forEach(btn => {
-    const active = btn.dataset.practiceMode === practiceMode
+    const active = btn.dataset.practiceMode === practiceMode || (btn.dataset.practiceMode === "hub" && inHub)
     btn.classList.toggle("active", active)
     btn.setAttribute("aria-pressed", String(active))
   })
+  // ヘッダー：今のモードの名前と、戻る先（Training の練習は Training へ）
+  document.getElementById("practiceTitle").textContent = PRACTICE_MODE_LABELS[practiceMode] || "Practice"
+  document.getElementById("practiceBack").textContent = inHub ? "‹ Training" : "‹ Menu"
+  // 設定のポップアップは、設定のあるモードだけ
+  document.getElementById("practiceSettingsOpen").hidden = !PRACTICE_SETTINGS_MODES.includes(practiceMode)
   document.querySelectorAll("[data-practice-input]").forEach(btn => {
     const active = btn.dataset.practiceInput === practiceBullInput
     btn.classList.toggle("active", active)
@@ -433,6 +442,11 @@ function renderPractice() {
   })
   Object.keys(PRACTICE_MODE_LABELS).forEach(mode => document.body.classList.toggle(`practice-${mode}`, practiceMode === mode))
   document.body.classList.toggle("practice-board-input", getPracticeInput() === "board")
+
+  if (practiceMode === "hub") {
+    renderPracticeHub()
+    return
+  }
 
   const throws = getTodayPracticeThrows()
   const d = new Date()
@@ -494,6 +508,77 @@ function renderPractice() {
   document.getElementById("practiceUndo").disabled = !getPracticeUndoTarget()
 
   if (typeof renderBoardMarkers === "function" && getPracticeInput() === "board") renderBoardMarkers()
+}
+
+// ===============================
+// ===== Training（練習の入口） =====
+// ===============================
+const PRACTICE_HUB_GROUPS = [
+  { label: "基礎練習", modes: ["bull", "target"] },
+  { label: "上がり", modes: ["checkout"] },
+  { label: "実戦形式", modes: ["shootout", "crcu"] }
+]
+const PRACTICE_HUB_TEXT = {
+  bull: "ブルを狙い続けて、ブル率とインブル率を上げる",
+  target: "決めた数字（クリケットナンバー・ダブルなど）を狙ってヒット率を上げる",
+  checkout: "出題された残り点数を 3 投以内に上がる。続けるほど難しくなる",
+  shootout: "21 エリアを開けて点数を伸ばす（プロテストの種目）",
+  crcu: "20 → 15 → ブルの順に狙ってマークを稼ぐ（プロテストの種目）"
+}
+
+// カードの数字：今日の量と、モードの代表の数字（ブル率・ヒット率・最高記録）
+function getPracticeHubNumbers(mode, days) {
+  const today = (days[getPracticeDayKey(Date.now())] || []).filter(t => t.m === mode)
+  if (mode === "bull") {
+    const s = summarizeBullThrows(today)
+    return { today: `${s.total} 投`, sub: s.total ? `ブル率 ${s.bullRate.toFixed(1)}%` : "" }
+  }
+  if (mode === "target") {
+    const s = summarizeTargetThrows(today)
+    return { today: `${s.total} 投`, sub: s.total ? `ヒット率 ${s.hitRate.toFixed(1)}%` : "" }
+  }
+  if (mode === "checkout") {
+    const runs = summarizeCheckoutRuns(getPracticeThrows("checkout", days))
+    const best = runs.length ? Math.max(...runs.map(r => r.streak)) : 0
+    return { today: `${today.length} 投`, sub: runs.length ? `最高 ${best} 問` : "" }
+  }
+  const games = summarizePracticeGames(mode, getPracticeThrows(mode, days)).filter(g => g.done)
+  const todayGames = summarizePracticeGames(mode, today).filter(g => g.done).length
+  const best = games.length ? Math.max(...games.map(g => g.score)) : 0
+  return { today: `${todayGames} ゲーム`, sub: games.length ? `Best ${best.toLocaleString()}${mode === "crcu" ? " マーク" : ""}` : "" }
+}
+
+function renderPracticeHub() {
+  const days = readPracticeDays()
+  document.getElementById("practiceHub").innerHTML = PRACTICE_HUB_GROUPS.map(group => `
+    <section class="practice-hub-group">
+      <h2 class="practice-hub-label">${group.label}</h2>
+      ${group.modes.map(mode => {
+        const n = getPracticeHubNumbers(mode, days)
+        return `
+          <button type="button" class="practice-hub-card" data-hub-mode="${mode}">
+            <span class="practice-hub-title">${PRACTICE_MODE_LABELS[mode]}</span>
+            <span class="practice-hub-text">${PRACTICE_HUB_TEXT[mode]}</span>
+            <span class="practice-hub-numbers"><b>Today ${n.today}</b>${n.sub ? `<span>${n.sub}</span>` : ""}</span>
+          </button>
+        `
+      }).join("")}
+    </section>
+  `).join("")
+}
+
+// ===============================
+// ===== 設定のポップアップ =========
+// ===============================
+// 設定のあるモード（入力のしかた：Bull / Target、ターゲット：Target、アウト方式など：Checkout、区分など：Pro Test）
+const PRACTICE_SETTINGS_MODES = ["bull", "target", "checkout", "protest"]
+
+function openPracticeSettings() {
+  document.getElementById("practiceSettings").hidden = false
+}
+
+function closePracticeSettings() {
+  document.getElementById("practiceSettings").hidden = true
 }
 
 function practiceStatHtml(label, value, sub = "", main = false) {
@@ -780,6 +865,7 @@ function updatePracticeBoardTarget() {
 
 function renderPracticeInput() {
   const board = document.getElementById("practiceBoard")
+  if (practiceMode === "hub") return
   if (getPracticeInput() === "board") {
     if (!board.querySelector(".board-svg")) renderBoardInput(board)
     updatePracticeBoardTarget()
@@ -824,6 +910,7 @@ async function requestPracticeWakeLock() {
 function setPracticeMode(mode) {
   if (!PRACTICE_MODE_LABELS[mode]) return
   practiceMode = mode
+  closePracticeSettings()
   resetPracticeUndoRound()
   try { localStorage.setItem(PRACTICE_MODE_KEY, mode) } catch {}
   // ホーム画面のショートカットや再読み込みで同じモードを開けるよう、アドレスも合わせる
@@ -922,6 +1009,26 @@ async function initPracticePage() {
   })
 
   if (typeof initProTestEvents === "function") initProTestEvents()
+
+  // Training のカード
+  document.getElementById("practiceHub").addEventListener("click", e => {
+    const card = e.target instanceof Element ? e.target.closest("[data-hub-mode]") : null
+    if (card) setPracticeMode(card.dataset.hubMode)
+  })
+  // 戻る：Training の練習は Training へ、それ以外はメニューへ
+  document.getElementById("practiceBack").addEventListener("click", () => {
+    if (PRACTICE_HUB_MODES.includes(practiceMode)) setPracticeMode("hub")
+    else location.href = "index.html"
+  })
+  // 設定のポップアップ：開く・Done・外を押して閉じる・Esc
+  document.getElementById("practiceSettingsOpen").addEventListener("click", openPracticeSettings)
+  document.getElementById("practiceSettings").addEventListener("click", e => {
+    const target = e.target instanceof Element ? e.target : null
+    if (target && (target.id === "practiceSettings" || target.closest("[data-settings-close]"))) closePracticeSettings()
+  })
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closePracticeSettings()
+  })
 
   document.getElementById("practiceUndo").addEventListener("click", undoPracticeThrow)
 

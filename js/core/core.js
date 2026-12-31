@@ -111,11 +111,7 @@ const SIDE_MENU_GROUPS = [
     title: "Practice",
     items: [
       { label: "Free Throw", link: "practice.html?mode=free" },
-      { label: "Bull", link: "practice.html?mode=bull" },
-      { label: "Target", link: "practice.html?mode=target" },
-      { label: "Checkout", link: "practice.html?mode=checkout" },
-      { label: "Shoot Out", link: "practice.html?mode=shootout" },
-      { label: "Cricket CU", link: "practice.html?mode=crcu" },
+      { label: "Training", link: "practice.html?mode=hub" },
       { label: "Pro Test", link: "practice.html?mode=protest" }
     ]
   },
@@ -141,7 +137,7 @@ const SIDE_MENU_GROUPS = [
 function readSavedPracticeMode() {
   try {
     const mode = localStorage.getItem("dartsPracticeMode")
-    return mode === "free" || mode === "target" || mode === "checkout" ? mode : "bull"
+    return ["free", "bull", "target", "checkout", "shootout", "crcu", "protest", "hub"].includes(mode) ? mode : "bull"
   } catch {
     return "bull"
   }
@@ -150,7 +146,11 @@ function readSavedPracticeMode() {
 function getCurrentPageName() {
   const name = location.pathname.split("/").pop() || "index.html"
   // 練習画面はモードごと（practice.html?mode=bull など）
-  if (name === "practice.html") return `${name}?mode=${new URLSearchParams(location.search).get("mode") || readSavedPracticeMode()}`
+  // Bull / Target / Checkout / Shoot Out / Cricket CU は Training（?mode=hub）の中
+  if (name === "practice.html") {
+    const mode = new URLSearchParams(location.search).get("mode") || readSavedPracticeMode()
+    return `${name}?mode=${["bull", "target", "checkout", "shootout", "crcu"].includes(mode) ? "hub" : mode}`
+  }
   return typeof GAME_TYPE !== "undefined" && GAME_TYPE !== "countup" ? `${name}?game=${GAME_TYPE}` : name
 }
 

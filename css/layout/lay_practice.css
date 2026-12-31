@@ -565,14 +565,6 @@ body.practice-protest.portrait .practice-main {
   grid-template-rows: minmax(0, 44%) minmax(0, 1fr);
 }
 
-/* 上の欄をスクロールしても Undo は下に残す */
-body.practice-protest .practice-undo {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  flex: none;
-  background-color: #141820;
-}
 
 .phone body.practice-protest .practice-game-lines small,
 body.phone.practice-protest .practice-game-lines small {
@@ -970,3 +962,235 @@ body:not(.practice-protest) .practice-protest-panel {
   letter-spacing: 2px;
 }
 
+
+/* ===================================================== */
+/* Training（?mode=hub）と設定のポップアップ               */
+/* ===================================================== */
+/* ヘッダーの名前は今のモード。戻るは Training の練習なら Training へ */
+.practice-header h1 {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Training：練習をグループごとにカードで。横向きはグループを横に並べ、縦向きは縦に積む */
+.practice-hub {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 14px;
+  padding: 14px var(--gutter-right) 14px var(--gutter-left);
+}
+
+body:not(.practice-hub) .practice-hub,
+body.practice-hub .practice-main {
+  display: none;
+}
+
+.portrait .practice-hub {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.practice-hub-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.practice-hub-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgb(var(--accent-rgb) / 0.9);
+}
+
+.practice-hub-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  border-radius: 16px;
+  background: linear-gradient(165deg, #151922 0%, #10141d 100%);
+  color: var(--text-main);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.practice-hub-card:active {
+  background: rgb(var(--accent-rgb) / 0.16);
+}
+
+.practice-hub-title {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.practice-hub-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.practice-hub-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.practice-hub-numbers b {
+  color: var(--accent);
+}
+
+/* Today の行の設定ボタン */
+.practice-settings-open {
+  min-height: 34px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.practice-settings-open[hidden] {
+  display: none;
+}
+
+/* 設定のポップアップ */
+.practice-settings {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px var(--gutter-right, 16px) 16px var(--gutter-left, 16px);
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.practice-settings[hidden] {
+  display: none;
+}
+
+.practice-settings-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 20px 20px;
+  border-radius: 16px;
+  border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  background: #141820;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.practice-settings-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.practice-settings-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.practice-settings-done {
+  min-height: 38px;
+  padding: 4px 18px;
+  border-radius: 999px;
+  border-color: rgb(var(--accent-rgb) / 0.6);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.practice-setting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.practice-setting .practice-tabs {
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+
+.practice-setting-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.practice-setting-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.practice-protest-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* モードごとに出す設定 */
+body:not(.practice-bull):not(.practice-target) .practice-input-switch-row,
+body:not(.practice-target) .practice-target-setting,
+body:not(.practice-checkout) .practice-checkout-setting,
+body:not(.practice-protest) .practice-protest-settings {
+  display: none;
+}
+
+/* プロテストモード：今の区分と進め方（変えるのは設定から） */
+.protest-current {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.protest-current b {
+  color: #ffd54f;
+}
+
+.protest-current small {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+/* 左（上）の欄：中身はこの中だけスクロールし、Undo はいつも下に見える（中身と重ならない） */
+.practice-side {
+  overflow: hidden;
+}
+
+.practice-side-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.practice-side > .practice-undo,
+.practice-side > .practice-side-top {
+  flex: none;
+}

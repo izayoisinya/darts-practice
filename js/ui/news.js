@@ -529,6 +529,11 @@ const INFO_CONTENT = {
       date: "2027/01/01",
       badge: "修正",
       text: "スマホ縦の Pro Test で、合格率が欄の下で切れて見えなかったのを直しました。進み具合と合格率を詰めて、スクロールしなくても全部見えるようにしました（種目の決まりの説明は Settings の中にあります）。"
+    },
+    {
+      date: "2027/01/01",
+      badge: "UI",
+      text: "メイン画面の Practice を Free Throw・Pro Test・Training Menu の順にし、Training Menu には中身（Bull・Target・Checkout・Shoot Out・Cricket CU）を並べました。3 つを色分け（緑・金・青紫）しました。"
     }
   ],
   notice: [
